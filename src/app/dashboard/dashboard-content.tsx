@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import toast from 'react-hot-toast';
 import { useSimpleAuth } from '@/hooks/useSimpleAuth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { CarrierSetup } from '@/components/CarrierSetup';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import ParcelFeeCalculator from '@/components/ParcelFeeCalculator';
-import { TruckIcon, PaperAirplaneIcon, MapIcon, UserIcon } from '@heroicons/react/24/outline';
+import { TruckIcon, PaperAirplaneIcon, MapIcon } from '@heroicons/react/24/outline';
 
 // Force dynamic rendering to prevent static generation errors
 export const dynamic = 'force-dynamic';
@@ -20,15 +21,16 @@ function DashboardContent() {
 
   useEffect(() => {
     if (user) {
-      console.log('Dashboard - User data:', {
-        email: user.email,
-        role: user.role,
-        phone: user.phone,
-        hasSelectedRole: user.role ? true : false
-      });
       setCurrentRole(user.role || null);
     }
   }, [user]);
+
+  const chooseRole = async (role: 'sender' | 'carrier') => {
+    setUpdatingRole(true);
+    const { error } = await updateUserRole(role);
+    if (error) toast.error(error);
+    setUpdatingRole(false);
+  };
 
   if (!user) {
     return null; // ProtectedRoute will handle redirect
@@ -58,17 +60,7 @@ function DashboardContent() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Button 
-                onClick={async () => {
-                  setUpdatingRole(true);
-                  try {
-                    await updateUserRole('sender');
-                    setCurrentRole('sender');
-                  } catch (error) {
-                    console.error('Error updating role:', error);
-                  } finally {
-                    setUpdatingRole(false);
-                  }
-                }}
+                onClick={() => chooseRole('sender')}
                 disabled={updatingRole}
                 className="flex-1 h-16"
               >
@@ -78,17 +70,7 @@ function DashboardContent() {
                 </div>
               </Button>
               <Button 
-                onClick={async () => {
-                  setUpdatingRole(true);
-                  try {
-                    await updateUserRole('carrier');
-                    setCurrentRole('carrier');
-                  } catch (error) {
-                    console.error('Error updating role:', error);
-                  } finally {
-                    setUpdatingRole(false);
-                  }
-                }}
+                onClick={() => chooseRole('carrier')}
                 disabled={updatingRole}
                 variant="outline"
                 className="flex-1 h-16"
@@ -186,34 +168,7 @@ function DashboardContent() {
         {/* Carrier Dashboard Cards */}
         {currentRole === 'carrier' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* Aadhaar Verification Notice for Carriers */}
-            <Card className="md:col-span-2 lg:col-span-3 border-blue-200 bg-blue-50 dark:bg-blue-950 dark:border-blue-800">
-              <CardHeader>
-                <div className="flex items-start space-x-3">
-                  <div className="p-2 bg-blue-100 dark:bg-blue-900 rounded-lg">
-                    <UserIcon className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-blue-900 dark:text-blue-100">
-                      Aadhaar Verification Recommended
-                    </CardTitle>
-                    <CardDescription className="text-blue-700 dark:text-blue-300">
-                      Complete your Aadhaar verification to access all carrier features and build trust with senders. 
-                      While not mandatory, verified carriers receive priority in parcel assignments.
-                    </CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <Button
-                  onClick={() => router.push('/auth/aadhaar-verification')}
-                  variant="outline"
-                  className="border-blue-300 text-blue-700 hover:bg-blue-100 dark:border-blue-700 dark:text-blue-300 dark:hover:bg-blue-900"
-                >
-                  Verify Aadhaar (Optional)
-                </Button>
-              </CardContent>
-            </Card>
+            <div className="md:col-span-2 lg:col-span-3"><CarrierSetup /></div>
 
             <Card className="hover:shadow-lg transition-shadow">
               <CardHeader>
@@ -298,7 +253,7 @@ function DashboardContent() {
 
 export default function Dashboard() {
   return (
-    <ProtectedRoute redirectTo="/auth/login">
+    <ProtectedRoute>
       <DashboardContent />
     </ProtectedRoute>
   );

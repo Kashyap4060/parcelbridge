@@ -1,209 +1,110 @@
 'use client';
 
-/**
- * React Hook for Simple Supabase Authentication
- * Provides email/password authentication with profile management
- */
-
-import { useState, useEffect, useContext, createContext, ReactNode } from 'react';
-import { Session, AuthChangeEvent } from '@supabase/supabase-js';
-import { simpleAuth, UserProfile, SignupData, AuthResponse } from '@/lib/simpleAuth';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import * as auth from '@/lib/simpleAuth';
+import type { AuthResponse, ProfileChanges, SignupData, UserProfile } from '@/lib/simpleAuth';
 import { supabase } from '@/lib/supabase';
+import { messageOf } from '@/lib/api';
 
-interface SimpleAuthContextType {
+interface AuthContext {
   user: UserProfile | null;
   session: Session | null;
+  /** True until the first check for an existing session has finished. */
   loading: boolean;
   isAuthenticated: boolean;
-  
-  // Authentication methods
-  signUp: (signupData: SignupData) => Promise<AuthResponse>;
+  /** Signed in, but the profile could not be loaded. Retry with refreshUser. */
+  profileError: string | null;
+  signUp: (data: SignupData) => Promise<AuthResponse>;
   signIn: (email: string, password: string) => Promise<AuthResponse>;
-  signOut: () => Promise<{ error?: string }>;
-  
-  // Profile management
+  signOut: () => Promise<void>;
   updateUserRole: (role: 'sender' | 'carrier') => Promise<{ error?: string }>;
-  
-  // Utility methods
+  updateProfile: (changes: ProfileChanges) => Promise<{ error?: string }>;
   refreshUser: () => Promise<void>;
 }
 
-const SimpleAuthContext = createContext<SimpleAuthContextType | undefined>(undefined);
+const Context = createContext<AuthContext | undefined>(undefined);
 
 export function SimpleAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const currentId = useRef<string | null>(null);
 
-  useEffect(() => {
-    // Get initial session
-    const initializeAuth = async () => {
-      try {
-        console.log('Initializing auth...');
-        setLoading(true);
-        
-        // First check Supabase session
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError) {
-          console.error('Session error:', sessionError);
-          setLoading(false);
-          return;
-        }
-        
-        if (session) {
-          console.log('Session found, getting user profile...');
-          // Session exists, get user profile
-          const currentUser = await simpleAuth.getCurrentUser();
-          if (currentUser.user) {
-            console.log('User profile loaded:', currentUser.user);
-            setUser(currentUser.user);
-            setSession(session);
-          } else {
-            console.log('No user profile found, session might be invalid');
-            // If session exists but no profile, clear the session
-            await supabase.auth.signOut();
-          }
-        } else {
-          console.log('No session found');
-        }
-      } catch (error) {
-        console.error('Error initializing auth:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    initializeAuth();
-
-    // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event: AuthChangeEvent, session: Session | null) => {
-        console.log('Auth state change:', event, session?.user?.id);
-        
-        if (event === 'SIGNED_IN' && session?.user) {
-          // Get user profile from database (created by trigger)
-          const result = await simpleAuth.getCurrentUser();
-          if (result.user) {
-            setUser(result.user);
-            setSession(session);
-          } else {
-            // Profile might not be ready yet, wait and retry
-            setTimeout(async () => {
-              const retryResult = await simpleAuth.getCurrentUser();
-              if (retryResult.user) {
-                setUser(retryResult.user);
-                setSession(session);
-              }
-            }, 1000);
-          }
-        } else if (event === 'SIGNED_OUT' || !session) {
-          // Clear user data when signed out
-          console.log('User signed out, clearing state');
-          setUser(null);
-          setSession(null);
-        }
-        setLoading(false);
-      }
-    );
-
-    return () => {
-      subscription.unsubscribe();
-    };
+  const refreshUser = useCallback(async () => {
+    const id = currentId.current;
+    try {
+      const profile = await auth.loadProfile();
+      if (currentId.current !== id) return; // signed out or switched account meanwhile
+      setUser(profile);
+      setProfileError(null);
+    } catch (error) {
+      if (currentId.current === id) setProfileError(messageOf(error));
+    }
   }, []);
 
-  const signUp = async (signupData: SignupData): Promise<AuthResponse> => {
-    setLoading(true);
-    try {
-      const result = await simpleAuth.signUp(signupData);
-      if (result.user) {
-        setUser(result.user);
-        setSession(result.session || null);
-      }
-      return result;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const signIn = async (email: string, password: string): Promise<AuthResponse> => {
-    setLoading(true);
-    try {
-      const result = await simpleAuth.signIn(email, password);
-      if (result.user) {
-        setUser(result.user);
-        setSession(result.session || null);
-      }
-      return result;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const signOut = async () => {
-    setLoading(true);
-    try {
-      const result = await simpleAuth.signOut();
-      if (!result.error) {
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      const id = next?.user.id ?? null;
+      setSession(next);
+      if (!id) {
+        currentId.current = null;
         setUser(null);
-        setSession(null);
+        setProfileError(null);
+        setLoading(false);
+        return;
       }
+      if (id === currentId.current) return; // token refresh or tab focus
+      currentId.current = id;
+      setUser(null);
+      // Supabase holds a lock during this callback, so calling it here directly would deadlock.
+      setTimeout(() => refreshUser().finally(() => setLoading(false)), 0);
+    });
+    return () => data.subscription.unsubscribe();
+  }, [refreshUser]);
+
+  const value = useMemo<AuthContext>(() => {
+    const enter = async (attempt: Promise<AuthResponse>): Promise<AuthResponse> => {
+      try {
+        const result = await attempt;
+        if (result.user && result.session) {
+          currentId.current = result.user.id;
+          setSession(result.session);
+          setUser(result.user);
+          setProfileError(null);
+        }
+        return result;
+      } catch (error) {
+        return { error: messageOf(error) };
+      }
+    };
+    const updateProfile = async (changes: ProfileChanges) => {
+      if (!user) return { error: 'Please sign in first.' };
+      const result = await auth.updateProfile(user.id, changes);
+      if (!result.error) await refreshUser();
       return result;
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+    return {
+      user, session, loading, profileError,
+      isAuthenticated: !!user && !!session,
+      signUp: data => enter(auth.signUp(data)),
+      signIn: (email, password) => enter(auth.signIn(email, password)),
+      signOut: async () => {
+        // Local scope works offline and leaves the user's other devices signed in.
+        await supabase.auth.signOut({ scope: 'local' });
+      },
+      updateProfile,
+      updateUserRole: role => updateProfile({ role }),
+      refreshUser,
+    };
+  }, [user, session, loading, profileError, refreshUser]);
 
-  const updateUserRole = async (role: 'sender' | 'carrier') => {
-    if (!user) {
-      return { error: 'No user logged in' };
-    }
-    const result = await simpleAuth.updateUserRole(user.id, role);
-    if (!result.error && user) {
-      setUser({ ...user, role });
-    }
-    return result;
-  };
-
-  const refreshUser = async () => {
-    const currentUser = await simpleAuth.getCurrentUser();
-    if (currentUser.user) {
-      setUser(currentUser.user);
-      setSession(currentUser.session || null);
-    }
-  };
-
-  const isAuthenticated = !!user && !!session;
-
-  const value: SimpleAuthContextType = {
-    user,
-    session,
-    loading,
-    isAuthenticated,
-    signUp,
-    signIn,
-    signOut,
-    updateUserRole,
-    refreshUser
-  };
-
-  return (
-    <SimpleAuthContext.Provider value={value}>
-      {children}
-    </SimpleAuthContext.Provider>
-  );
+  return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
-export function useSimpleAuth(): SimpleAuthContextType {
-  const context = useContext(SimpleAuthContext);
-  if (context === undefined) {
-    throw new Error('useSimpleAuth must be used within a SimpleAuthProvider');
-  }
+export function useSimpleAuth(): AuthContext {
+  const context = useContext(Context);
+  if (!context) throw new Error('useSimpleAuth must be used within a SimpleAuthProvider');
   return context;
 }
-
-export default useSimpleAuth;
-
-
-
-

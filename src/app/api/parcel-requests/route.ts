@@ -1,146 +1,54 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase-admin';
-import CentralizedFeeCalculator, { ParcelDetails } from '@/lib/centralizedFeeCalculator';
+import { z } from 'zod';
+import { ApiError, limit, must, requireRole, userRoute } from '@/lib/server/http';
+import { priceParcel, sizeProblem } from '@/lib/pricing';
+import { todayInIndia, addDays, phoneSchema } from '@/lib/validation';
 
-export interface CreateParcelRequestData {
-  senderId: string;
-  fromStationCode: string;
-  fromStationName: string;
-  toStationCode: string;
-  toStationName: string;
-  receiverName: string;
-  receiverPhone: string;
-  weight: number;
-  length: number;
-  breadth: number;
-  height: number;
-  parcelType: string;
-  description?: string;
-  preferredDate: string;
-  coachType: string;
-}
+export const dynamic = 'force-dynamic';
 
-export async function POST(request: NextRequest) {
-  try {
-    const data: CreateParcelRequestData = await request.json();
+const Body = z.object({
+  pickupStationCode: z.string().trim().toUpperCase().min(1, 'Choose a pickup station').max(10),
+  dropStationCode: z.string().trim().toUpperCase().min(1, 'Choose a drop station').max(10),
+  weight: z.number(), length: z.number(), width: z.number(), height: z.number(),
+  parcelType: z.string().trim().min(1, 'Choose a parcel type').max(60),
+  description: z.string().trim().max(500).optional(),
+  receiverName: z.string().trim().min(2, 'Enter the receiver name').max(100),
+  receiverPhone: phoneSchema,
+  preferredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a delivery date'),
+  coachType: z.string().max(20).optional(),
+});
 
-    // Validate required fields
-    if (!data.senderId || !data.fromStationCode || !data.toStationCode) {
-      return NextResponse.json(
-        { error: 'Missing required fields' },
-        { status: 400 }
-      );
-    }
-
-    // Find the user profile from Supabase Auth ID (not Firebase UID)
-    const { data: userProfile, error: profileError } = await supabaseAdmin
-      .from('user_profiles')
-      .select('id')
-      .eq('id', data.senderId)  // Use id directly, not firebase_uid
-      .single();
-
-    if (profileError || !userProfile) {
-      console.error('User profile lookup error:', profileError);
-      return NextResponse.json(
-        { error: 'User profile not found. Please try logging in again.' },
-        { status: 404 }
-      );
-    }
-
-    console.log('Found user profile:', userProfile);
-
-    // Calculate estimated fare using the centralized fee calculator
-    let estimatedFare = 250; // Default fallback
-    let feeBreakdown = {
-      baseFare: 50,
-      weightFare: data.weight * 2,
-      dimensionFare: (data.length + data.breadth + data.height) * 1,
-      distanceFare: 100, // Default
-      total: estimatedFare
-    };
-
-    try {
-      const parcelDetails: ParcelDetails = {
-        weight: data.weight,
-        length: data.length,
-        breadth: data.breadth,
-        height: data.height,
-        fromStationCode: data.fromStationCode,
-        toStationCode: data.toStationCode
-      };
-
-      const feeResult = await CentralizedFeeCalculator.calculateFee(parcelDetails);
-      estimatedFare = feeResult.totalFee;
-      feeBreakdown = {
-        baseFare: feeResult.baseFee,
-        weightFare: feeResult.weightFee,
-        dimensionFare: feeResult.dimensionFee,
-        distanceFare: feeResult.distanceFee,
-        total: feeResult.totalFee
-      };
-    } catch (feeError) {
-      console.error('Error calculating fee with CentralizedFeeCalculator, using fallback:', feeError);
-      // Keep the fallback values set above
-    }
-
-    // Combine parcel details with receiver info in description
-    const combinedDescription = [
-      `Parcel Type: ${data.parcelType}`,
-      `Receiver: ${data.receiverName}`,
-      `Receiver Phone: ${data.receiverPhone}`,
-      `Preferred Coach: ${data.coachType}`,
-      data.description ? `Additional Notes: ${data.description}` : ''
-    ].filter(Boolean).join('\n');
-
-    const requestData = {
-      sender_id: userProfile.id, // Use the validated user profile ID
-      pickup_station: data.fromStationName,
-      pickup_station_code: data.fromStationCode,
-      drop_station: data.toStationName,
-      drop_station_code: data.toStationCode,
-      weight: data.weight,
-      length: data.length,
-      width: data.breadth,
-      height: data.height,
-      description: combinedDescription,
-      pickup_time: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24 hours from now
-      estimated_fare: estimatedFare,
-      status: 'PENDING_PAYMENT' as const, // Updated to use new enum value
-      payment_status: 'PENDING' as const, // Set initial payment status
-      fee_breakdown: feeBreakdown,
-      preferred_date: data.preferredDate,
-      coach_type: data.coachType
-    };
-
-    console.log('Creating parcel request with admin client:', requestData);
-
-    const { data: result, error } = await supabaseAdmin
-      .from('parcel_requests')
-      .insert(requestData)
-      .select()
-      .single();
-
-    if (error) {
-      console.error('Database error details:', error);
-      console.error('Request data that failed:', requestData);
-      return NextResponse.json(
-        { error: `Failed to create parcel request: ${error.message}` },
-        { status: 500 }
-      );
-    }
-
-    console.log('Parcel request created successfully:', result);
-    return NextResponse.json(result);
-
-  } catch (error) {
-    console.error('API error:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+/** Creates an unpaid parcel. The fee is always computed here, never taken from the browser. */
+export const POST = userRoute(async ({ request, db, user }) => {
+  requireRole(user, 'sender');
+  const b = Body.parse(await request.json());
+  if (b.pickupStationCode === b.dropStationCode) throw new ApiError(400, 'Pickup and drop stations must be different.');
+  const problem = sizeProblem(b);
+  if (problem) throw new ApiError(400, problem);
+  const today = todayInIndia();
+  if (b.preferredDate < today || b.preferredDate > addDays(today, 120)) {
+    throw new ApiError(400, 'Choose a date within the next 120 days.');
   }
-}
+  await limit(db, user.id, 'parcel', 30, '1 day');
 
+  const stations = must(await db.from('railway_stations').select('code, name').in('code', [b.pickupStationCode, b.dropStationCode]));
+  const name = (code: string) => stations.find(s => s.code === code)?.name as string | undefined;
+  const pickup = name(b.pickupStationCode);
+  const drop = name(b.dropStationCode);
+  if (!pickup || !drop) throw new ApiError(400, 'Choose both stations from the list.');
 
+  const distance = await db.rpc('station_distance', { a: b.pickupStationCode, b: b.dropStationCode });
+  if (distance.error) throw distance.error;
+  const fee = priceParcel(b, distance.data === null ? null : Number(distance.data));
 
-
+  const parcel = must(await db.from('parcel_requests').insert({
+    sender_id: user.id,
+    pickup_station: pickup, pickup_station_code: b.pickupStationCode,
+    drop_station: drop, drop_station_code: b.dropStationCode,
+    weight: b.weight, length: b.length, width: b.width, height: b.height,
+    parcel_type: b.parcelType, description: b.description || null,
+    receiver_name: b.receiverName, receiver_phone: b.receiverPhone,
+    preferred_date: b.preferredDate, coach_type: b.coachType || null,
+    estimated_fare: fee.totalFee, fee_breakdown: fee,
+  }).select('id, estimated_fare').single());
+  return { id: parcel.id, amount: Number(parcel.estimated_fare), fee };
+});

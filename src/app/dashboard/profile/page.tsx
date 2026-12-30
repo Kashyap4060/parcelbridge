@@ -1,243 +1,83 @@
 'use client';
 
-import { useState } from 'react';
-import { useSimpleAuth } from '@/hooks/useSimpleAuth';
+import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import toast from 'react-hot-toast';
+import { Field } from '@/components/auth/AuthForm';
+import { Fact, PageTitle } from '@/components/parcels';
 import { Button } from '@/components/ui/button';
-import { UserIcon, EnvelopeIcon, PhoneIcon, CakeIcon } from '@heroicons/react/24/outline';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { useSimpleAuth } from '@/hooks/useSimpleAuth';
+import type { UserProfile } from '@/lib/simpleAuth';
+import { normalizePhone, todayInIndia } from '@/lib/validation';
 
-export default function Profile() {
-  const { user, isAuthenticated, signOut } = useSimpleAuth();
-  const [isEditing, setIsEditing] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    firstName: user?.firstName || '',
-    lastName: user?.lastName || '',
-    email: user?.email || '',
-    phone: user?.phone || '',
-    dateOfBirth: '',
-    address: ''
-  });
+function ProfileForm({ user }: { user: UserProfile }) {
+  const { updateProfile, updateUserRole, signOut } = useSimpleAuth();
+  const [form, setForm] = useState({ firstName: user.firstName, lastName: user.lastName, phone: user.phone, dateOfBirth: user.dateOfBirth, address: user.address });
+  const [busy, setBusy] = useState(false);
+  const other = user.role === 'carrier' ? 'sender' : 'carrier';
+  const field = (name: keyof typeof form, label: string, extra: object = {}) => (
+    <Field label={label} name={name} value={form[name]} onChange={e => setForm(f => ({ ...f, [name]: e.target.value }))} {...extra} />
+  );
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    const phone = normalizePhone(form.phone);
+    if (!phone) return toast.error('Enter a valid 10-digit mobile number.');
+    setBusy(true);
+    const { error } = await updateProfile({
+      first_name: form.firstName.trim(), last_name: form.lastName.trim(), phone_number: phone, date_of_birth: form.dateOfBirth || null, address: form.address.trim(),
+    });
+    setBusy(false);
+    if (error) toast.error(error);
+    else toast.success('Profile saved.');
   };
-
-  const handleSave = async () => {
-    setLoading(true);
-    try {
-      // TODO: Replace with actual Supabase API call
-      console.log('Updating profile:', formData);
-      
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      setIsEditing(false);
-    } catch (error) {
-      console.error('Error updating profile:', error);
-    } finally {
-      setLoading(false);
-    }
+  const switchRole = async () => {
+    const { error } = await updateUserRole(other);
+    if (error) toast.error(error);
+    else toast.success(`You are now using Parcel Bridge as a ${other}.`);
   };
-
-  const handleSignOut = async () => {
-    try {
-      await signOut();
-    } catch (error) {
-      console.error('Error signing out:', error);
-    }
-  };
-
-  if (!isAuthenticated) {
-    return <div>Please log in to view profile.</div>;
-  }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="max-w-2xl mx-auto px-4">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">Profile</h1>
-        
-        <div className="bg-white rounded-lg shadow p-6 mb-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">Personal Information</h2>
-            {!isEditing ? (
-              <Button
-                variant="outline"
-                onClick={() => setIsEditing(true)}
-              >
-                Edit Profile
-              </Button>
-            ) : (
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setIsEditing(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleSave}
-                  disabled={loading}
-                >
-                  {loading ? 'Saving...' : 'Save'}
-                </Button>
-              </div>
-            )}
+    <div className="mx-auto max-w-2xl space-y-6">
+      <PageTitle title="Profile" />
+      <Card>
+        <CardHeader><CardTitle>Your details</CardTitle></CardHeader>
+        <CardContent>
+          <form onSubmit={save} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {field('firstName', 'First name', { required: true })}
+              {field('lastName', 'Last name', { required: true })}
+              {field('phone', 'Mobile number', { type: 'tel', required: true })}
+              {field('dateOfBirth', 'Date of birth', { type: 'date', max: todayInIndia() })}
+            </div>
+            <div className="space-y-1"><Label htmlFor="address">Address</Label><Textarea id="address" rows={3} maxLength={500} value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} /></div>
+            <Button type="submit" disabled={busy}>{busy ? 'Saving...' : 'Save'}</Button>
+          </form>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle>Account</CardTitle></CardHeader>
+        <CardContent className="space-y-5">
+          <dl className="grid grid-cols-2 gap-4">
+            <Fact label="Email">{user.email}</Fact>
+            <Fact label="Email confirmed">{user.isEmailVerified ? 'Yes' : 'No'}</Fact>
+            <Fact label="Using Parcel Bridge as">{user.role ?? 'Not chosen'}</Fact>
+            <Fact label="Aadhaar">{user.isAadhaarVerified ? 'Verified' : <Link href="/auth/aadhaar-verification" className="text-blue-600 underline">Verify now</Link>}</Fact>
+          </dl>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="outline" onClick={switchRole}>Switch to {other}</Button>
+            <Button variant="outline" className="text-red-600" onClick={() => signOut()}>Sign out</Button>
           </div>
-
-          <div className="space-y-4">
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  <UserIcon className="h-4 w-4 inline mr-1" />
-                  First Name
-                </label>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    name="firstName"
-                    value={formData.firstName}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                ) : (
-                  <p className="text-gray-900">{user?.firstName || 'Not set'}</p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Last Name
-                </label>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    name="lastName"
-                    value={formData.lastName}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                ) : (
-                  <p className="text-gray-900">{user?.lastName || 'Not set'}</p>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                <EnvelopeIcon className="h-4 w-4 inline mr-1" />
-                Email
-              </label>
-              <p className="text-gray-600">{user?.email}</p>
-              <p className="text-xs text-gray-500">Email cannot be changed</p>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                <PhoneIcon className="h-4 w-4 inline mr-1" />
-                Phone
-              </label>
-              {isEditing ? (
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              ) : (
-                <p className="text-gray-900">{user?.phone || 'Not set'}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                <CakeIcon className="h-4 w-4 inline mr-1" />
-                Date of Birth
-              </label>
-              {isEditing ? (
-                <input
-                  type="date"
-                  name="dateOfBirth"
-                  value={formData.dateOfBirth}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              ) : (
-                <p className="text-gray-900">Not set</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Address
-              </label>
-              {isEditing ? (
-                <textarea
-                  name="address"
-                  value={formData.address}
-                  onChange={handleInputChange}
-                  rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              ) : (
-                <p className="text-gray-900">Not set</p>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Account Information */}
-        <div className="bg-white rounded-lg shadow p-6 mb-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">Account Information</h2>
-          <div className="space-y-3">
-            <div className="flex justify-between">
-              <span className="text-gray-600">Role</span>
-              <span className="text-gray-900 capitalize">{user?.role}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">Authentication Method</span>
-              <span className="text-gray-900">{user?.email}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">Profile Complete</span>
-              <span className={`${true ? 'text-green-600' : 'text-orange-600'}`}>
-                {true ? 'Yes' : 'No'}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">Email Verified</span>
-              <span className={`${user?.isEmailVerified ? 'text-green-600' : 'text-orange-600'}`}>
-                {user?.isEmailVerified ? 'Yes' : 'No'}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-gray-600">Phone Verified</span>
-              <span className={`${!!user?.phone ? 'text-green-600' : 'text-orange-600'}`}>
-                {!!user?.phone ? 'Yes' : 'No'}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Sign Out */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">Account Actions</h2>
-          <Button
-            variant="outline"
-            onClick={handleSignOut}
-            className="w-full text-red-600 border-red-600 hover:bg-red-50"
-          >
-            Sign Out
-          </Button>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
 
-
-
-
+export default function ProfilePage() {
+  const { user } = useSimpleAuth();
+  return user ? <ProfileForm key={user.id} user={user} /> : null;
+}

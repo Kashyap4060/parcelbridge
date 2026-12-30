@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { StationSelector } from '@/components/ui/StationSelector';
 import { FeeBreakdown, FeeBreakdownSkeleton, FeeBreakdownError } from '@/components/ui/FeeBreakdown';
 import { Station } from '@/lib/stationService';
-import { useFeeCalculation, createFeeCalculationInput } from '@/hooks/useFeeCalculation';
+import { useFeeCalculation } from '@/hooks/useFeeCalculation';
 import { DetailedFeeBreakdown, ParcelDetails } from '@/lib/centralizedFeeCalculator';
 import { 
   CalculatorIcon, 
@@ -23,7 +23,6 @@ import {
   ClockIcon,
   CurrencyRupeeIcon
 } from '@heroicons/react/24/outline';
-import { cn } from '@/lib/utils';
 
 // Form data interface (strings for inputs)
 interface FormDimensions {
@@ -72,7 +71,7 @@ export default function ParcelFeeCalculator() {
     if (savedHistory) {
       try {
         const parsed = JSON.parse(savedHistory);
-        setCalculationHistory(parsed.map((item: any) => ({
+        setCalculationHistory(parsed.map((item: CalculationHistory) => ({
           ...item,
           timestamp: new Date(item.timestamp)
         })));

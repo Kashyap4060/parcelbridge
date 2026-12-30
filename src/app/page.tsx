@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TruckIcon, ShieldCheckIcon, CurrencyRupeeIcon, MapPinIcon, ClockIcon } from "@heroicons/react/24/outline";
+import { TruckIcon, ShieldCheckIcon, CurrencyRupeeIcon, MapPinIcon } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
 
 export default function Home() {
@@ -193,11 +193,11 @@ export default function Home() {
               <h3 className="text-white font-semibold mb-4">Support & Legal</h3>
               <ul className="space-y-2">
                 <li><Link href="/contact" className="text-gray-400 hover:text-blue-500 transition-colors">Contact Us</Link></li>
-                <li><Link href="/help" className="text-gray-400 hover:text-blue-500 transition-colors">Help Center</Link></li>
+                <li><Link href="/how-it-works" className="text-gray-400 hover:text-blue-500 transition-colors">Help Center</Link></li>
                 <li><Link href="/privacy" className="text-gray-400 hover:text-blue-500 transition-colors">Privacy Policy</Link></li>
                 <li><Link href="/terms" className="text-gray-400 hover:text-blue-500 transition-colors">Terms & Conditions</Link></li>
-                <li><Link href="/refund" className="text-gray-400 hover:text-blue-500 transition-colors">Refund Policy</Link></li>
-                <li><Link href="/shipping" className="text-gray-400 hover:text-blue-500 transition-colors">Shipping Policy</Link></li>
+                <li><Link href="/policies/refund" className="text-gray-400 hover:text-blue-500 transition-colors">Refund Policy</Link></li>
+                <li><Link href="/policies/shipping" className="text-gray-400 hover:text-blue-500 transition-colors">Shipping Policy</Link></li>
               </ul>
             </div>
           </div>
@@ -209,9 +209,6 @@ export default function Home() {
                 © 2025 Parcel Bridge. All rights reserved. | Made with ❤️ in India
               </div>
               <div className="flex flex-wrap gap-4 text-sm">
-                <Link href="/sitemap" className="text-gray-400 hover:text-blue-500 transition-colors">Sitemap</Link>
-                <Link href="/accessibility" className="text-gray-400 hover:text-blue-500 transition-colors">Accessibility</Link>
-                <Link href="/cookies" className="text-gray-400 hover:text-blue-500 transition-colors">Cookie Policy</Link>
                 <span className="text-gray-400">•</span>
                 <span className="text-gray-400">v1.0.0</span>
               </div>

@@ -12,7 +12,6 @@ interface UseFeeCalculationResult {
   calculateFee: (input: ParcelDetails) => Promise<DetailedFeeBreakdown>;
   clearCalculation: () => void;
   canCalculate: (input: Partial<ParcelDetails>) => boolean;
-  getFormattedBreakdown: () => any;
 }
 
 export function useFeeCalculation(): UseFeeCalculationResult {
@@ -61,21 +60,6 @@ export function useFeeCalculation(): UseFeeCalculationResult {
     return CentralizedFeeCalculator.canCalculate(input);
   }, []);
 
-  const getFormattedBreakdown = useCallback(() => {
-    if (!result) return null;
-
-    return {
-      totalFee: CentralizedFeeCalculator.formatCurrency(result.totalFee),
-      deliveryTime: CentralizedFeeCalculator.formatDeliveryTime(result.estimatedDeliveryHours),
-      distance: `${result.distance} km`,
-      formattedBreakdown: result.breakdown.map((item: any) => ({
-        label: item.label,
-        value: item.value,
-        amount: CentralizedFeeCalculator.formatCurrency(item.amount)
-      }))
-    };
-  }, [result]);
-
   return {
     result,
     isCalculating,
@@ -83,42 +67,7 @@ export function useFeeCalculation(): UseFeeCalculationResult {
     lastCalculatedAt,
     calculateFee,
     clearCalculation,
-    canCalculate,
-    getFormattedBreakdown
-  };
-}
-
-// Helper function to create parcel details from form data
-export function createFeeCalculationInput(data: {
-  weight?: number;
-  length?: number;
-  breadth?: number;
-  height?: number;
-  pickupStation?: { station_code?: string };
-  destinationStation?: { station_code?: string };
-}): ParcelDetails | null {
-  const {
-    weight,
-    length,
-    breadth,
-    height,
-    pickupStation,
-    destinationStation
-  } = data;
-
-  // Check if all required fields are present
-  if (!weight || !length || !breadth || !height || 
-      !pickupStation?.station_code || !destinationStation?.station_code) {
-    return null;
-  }
-
-  return {
-    weight,
-    length,
-    breadth,
-    height,
-    fromStationCode: pickupStation.station_code,
-    toStationCode: destinationStation.station_code
+    canCalculate
   };
 }
 

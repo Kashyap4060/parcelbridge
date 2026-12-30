@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useId, useRef } from 'react';
 import { useStationSearch } from '@/hooks/useStationSearch';
 import { Station } from '@/lib/stationService';
 import { ChevronDownIcon, MapPinIcon, MagnifyingGlassIcon, CheckCircleIcon } from '@heroicons/react/24/outline';
@@ -26,9 +26,11 @@ export function StationSelector({
 }: StationSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState(value ? `${value.name} (${value.code})` : '');
-  const { stations, popularStations, isLoading, searchStations, clearResults } = useStationSearch();
+  const { stations, popularStations, isLoading, error, searchStations, clearResults } = useStationSearch();
   const dropdownRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const typing = useRef(false);
+  const id = useId();
 
   // Handle clicking outside to close dropdown
   useEffect(() => {
@@ -46,9 +48,10 @@ export function StationSelector({
   useEffect(() => {
     if (value) {
       setInputValue(`${value.name} (${value.code})`);
-    } else {
+    } else if (!typing.current) {
       setInputValue('');
     }
+    typing.current = false;
   }, [value]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -62,8 +65,9 @@ export function StationSelector({
       clearResults();
     }
 
-    // If user clears the input, clear the selection
-    if (newValue === '') {
+    // Editing the text drops the old choice, so what is shown is always what gets submitted.
+    if (value) {
+      typing.current = true;
       onChange(null);
     }
   };
@@ -73,19 +77,11 @@ export function StationSelector({
     onChange(station);
     setIsOpen(false);
     clearResults();
-    
-    // Optional: Validate the selected station
-    console.log('Selected station:', {
-      name: station.name,
-      code: station.code,
-      state: station.state,
-      coordinates: { latitude: station.latitude, longitude: station.longitude }
-    });
   };
 
   const handleInputFocus = () => {
     setIsOpen(true);
-    if (inputValue.length >= 2) {
+    if (!value && inputValue.length >= 2) {
       searchStations(inputValue);
     }
   };
@@ -96,11 +92,11 @@ export function StationSelector({
     }
   };
 
-  const displayedStations = stations.length > 0 ? stations : popularStations;
+  const displayedStations = stations.length > 0 || (!value && inputValue.length >= 2) ? stations : popularStations;
 
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
+      <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1">
         {label}
         {required && <span className="text-red-500 ml-1">*</span>}
       </label>
@@ -108,6 +104,8 @@ export function StationSelector({
       <div className="relative">
         <input
           ref={inputRef}
+          id={id}
+          autoComplete="off"
           type="text"
           value={inputValue}
           onChange={handleInputChange}
@@ -180,9 +178,6 @@ export function StationSelector({
                         <span className="font-mono bg-gray-100 px-1 rounded text-xs">
                           {station.code}
                         </span>
-                        {station.state && (
-                          <span>{station.state}</span>
-                        )}
                       </div>
                     </div>
                   </div>
@@ -194,7 +189,7 @@ export function StationSelector({
               {inputValue.length >= 2 ? (
                 <div>
                   <MagnifyingGlassIcon className="h-8 w-8 mx-auto text-gray-300 mb-2" />
-                  <p>No stations found for "{inputValue}"</p>
+                  <p>{isLoading ? 'Searching...' : error || `No stations found for "${inputValue}"`}</p>
                   <p className="text-xs mt-1">Try searching by station name or code</p>
                 </div>
               ) : (

@@ -1,170 +1,63 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSimpleAuth } from '@/hooks/useSimpleAuth';
+import { resendConfirmation } from '@/lib/simpleAuth';
+import { destinationAfterLogin } from '@/lib/authRedirect';
+import { AuthPage, Field, Notice } from '@/components/auth/AuthForm';
 import { Button } from '@/components/ui/button';
-import AuthRedirectManager from '@/lib/authRedirect';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { signIn, loading } = useSimpleAuth();
-  
-  const [formData, setFormData] = useState({
-    email: '',
-    password: ''
-  });
-  
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const { signIn, user, isAuthenticated } = useSimpleAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [resent, setResent] = useState(false);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-    
-    // Clear error when user starts typing
-    if (errors[name]) {
-      setErrors(prev => ({
-        ...prev,
-        [name]: ''
-      }));
-    }
-  };
+  // Covers both a fresh sign-in and opening this page while already signed in.
+  useEffect(() => {
+    if (isAuthenticated) router.replace(destinationAfterLogin(window.location.search, !!user?.role));
+  }, [isAuthenticated, user?.role, router]);
 
-  const validateForm = (): boolean => {
-    const newErrors: Record<string, string> = {};
-
-    if (!formData.email.trim()) {
-      newErrors.email = 'Email is required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
-    }
-    
-    if (!formData.password) {
-      newErrors.password = 'Password is required';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    
-    if (!validateForm()) {
-      return;
-    }
-
-    const result = await signIn(formData.email, formData.password);
-
+    setBusy(true);
+    setError('');
+    setResent(false);
+    const result = await signIn(email, password);
     if (result.error) {
-      setErrors({ submit: result.error });
-    } else if (result.user) {
-      // Handle post-login redirect to intended URL
-      console.log('[LoginPage] Login successful, handling redirect...');
-      AuthRedirectManager.executePostLoginRedirect(router);
+      setError(result.error);
+      setUnconfirmed(!!result.emailNotConfirmed);
+      setBusy(false);
     }
+  };
+
+  const resend = async () => {
+    const result = await resendConfirmation(email);
+    if (result.error) setError(result.error);
+    else setResent(true);
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            Sign in to your account
-          </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Or{' '}
-            <Link href="/auth/signup" className="font-medium text-blue-600 hover:text-blue-500">
-              create a new account
-            </Link>
-          </p>
-        </div>
-        
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div className="space-y-4">
-            {/* Email */}
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                Email Address
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={formData.email}
-                onChange={handleInputChange}
-                className={`mt-1 block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  errors.email ? 'border-red-300' : 'border-gray-300'
-                }`}
-                placeholder="Enter your email"
-              />
-              {errors.email && (
-                <p className="mt-1 text-sm text-red-600">{errors.email}</p>
-              )}
-            </div>
-
-            {/* Password */}
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                Password
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={formData.password}
-                onChange={handleInputChange}
-                className={`mt-1 block w-full px-3 py-2 border rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                  errors.password ? 'border-red-300' : 'border-gray-300'
-                }`}
-                placeholder="Enter your password"
-              />
-              {errors.password && (
-                <p className="mt-1 text-sm text-red-600">{errors.password}</p>
-              )}
-            </div>
-          </div>
-
-          {/* Submit Error */}
-          {errors.submit && (
-            <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-              {errors.submit}
-            </div>
-          )}
-
-          {/* Forgot Password */}
-          <div className="flex items-center justify-between">
-            <div className="text-sm">
-              <Link href="/auth/forgot-password" className="font-medium text-blue-600 hover:text-blue-500">
-                Forgot your password?
-              </Link>
-            </div>
-          </div>
-
-          {/* Submit Button */}
-          <div>
-            <Button
-              type="submit"
-              disabled={loading}
-              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
-            >
-              {loading ? 'Signing in...' : 'Sign in'}
-            </Button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <AuthPage title="Sign in to your account" subtitle={<>Or <Link href="/auth/signup" className="font-medium text-blue-600 hover:underline">create a new account</Link></>}>
+      <form className="space-y-5" onSubmit={submit}>
+        <Field label="Email address" name="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
+        <Field label="Password" name="password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />
+        <Link href="/auth/forgot-password" className="block text-sm font-medium text-blue-600 hover:underline">Forgot your password?</Link>
+        {error && (
+          <Notice>
+            {error}
+            {unconfirmed && !resent && <button type="button" onClick={resend} className="ml-1 font-medium underline">Send the link again</button>}
+          </Notice>
+        )}
+        {resent && <Notice tone="success">We sent a new confirmation link to {email}.</Notice>}
+        <Button type="submit" disabled={busy} className="w-full">{busy ? 'Signing in...' : 'Sign in'}</Button>
+      </form>
+    </AuthPage>
   );
 }
-
-
-
-

@@ -3,7 +3,6 @@ import {
   CalendarIcon, 
   UserIcon, 
   TagIcon,
-  ArrowRightIcon
 } from '@heroicons/react/24/outline'
 
 const blogPosts = [
@@ -161,13 +160,6 @@ export default function Blog() {
                     <UserIcon className="w-4 h-4 text-gray-500" />
                     <span className="text-gray-700 text-sm">Priya Sharma</span>
                   </div>
-                  <Link 
-                    href="/blog/logistics-revolution" 
-                    className="flex items-center space-x-2 text-blue-600 hover:text-blue-700 font-medium"
-                  >
-                    <span>Read More</span>
-                    <ArrowRightIcon className="w-4 h-4" />
-                  </Link>
                 </div>
               </div>
             </div>

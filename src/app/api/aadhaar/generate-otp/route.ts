@@ -1,115 +1,18 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { ApiError, limit, userRoute } from '@/lib/server/http';
+import { quickekyc } from '@/lib/server/quickekyc';
 
-// API Configuration
-const QUICKEKYC_API_BASE = 'https://api.quickekyc.com/api/v1';
-const API_KEY = process.env.NODE_ENV === 'production' 
-  ? process.env.QUICKEKYC_API_KEY_PRODUCTION
-  : process.env.QUICKEKYC_API_KEY_SANDBOX;
+export const dynamic = 'force-dynamic';
 
-if (!API_KEY) {
-  throw new Error(`Missing QuickeKYC API key for ${process.env.NODE_ENV} environment`);
-}
-
-// Validation schemas
-const AadhaarNumberSchema = z.string()
-  .regex(/^\d{12}$/, 'Aadhaar number must be 12 digits')
-  .refine((val) => val.length === 12, 'Aadhaar number must be exactly 12 digits');
-
-interface QuickeKYCResponse<T = any> {
-  data: T;
-  status_code: number;
-  message: string | null;
-  status: 'success' | 'error';
-  request_id: number;
-}
-
-interface GenerateOTPResponse {
-  otp_sent: boolean;
-  if_number: boolean;
-  valid_aadhaar: boolean;
-}
-
-async function makeQuickeKYCRequest<T>(
-  endpoint: string, 
-  body: Record<string, any>
-): Promise<QuickeKYCResponse<T>> {
-  try {
-    const response = await fetch(`${QUICKEKYC_API_BASE}${endpoint}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        key: API_KEY,
-        ...body
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('QuickeKYC API Error:', error);
-    throw new Error(`API request failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-}
-
-export async function POST(request: NextRequest) {
-  try {
-    const { aadhaarNumber } = await request.json();
-
-    // Validate input
-    if (!aadhaarNumber) {
-      return NextResponse.json(
-        { error: 'Aadhaar number is required' },
-        { status: 400 }
-      );
-    }
-
-    // Validate Aadhaar number format
-    const validatedNumber = AadhaarNumberSchema.parse(aadhaarNumber);
-
-    // Make request to QuickeKYC API
-    const response = await makeQuickeKYCRequest<GenerateOTPResponse>('/aadhaar-v2/generate-otp', {
-      id_number: validatedNumber
-    });
-
-    if (response.status === 'success') {
-      return NextResponse.json({
-        success: true,
-        otpSent: response.data.otp_sent,
-        validAadhaar: response.data.valid_aadhaar,
-        requestId: response.request_id
-      });
-    } else {
-      return NextResponse.json({
-        success: false,
-        error: response.message || 'Failed to generate OTP',
-        validAadhaar: false
-      });
-    }
-
-  } catch (error) {
-    console.error('Generate OTP API Error:', error);
-    
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Invalid Aadhaar number format. Must be 12 digits.' },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json(
-      { error: 'Failed to generate OTP. Please try again.' },
-      { status: 500 }
-    );
-  }
-}
-
-
-
-
+export const POST = userRoute(async ({ request, db, user }) => {
+  const { aadhaarNumber } = z.object({ aadhaarNumber: z.string().regex(/^\d{12}$/, 'An Aadhaar number has 12 digits') }).parse(await request.json());
+  await limit(db, user.id, 'aadhaar', 5, '1 day');
+  const result = await quickekyc<{ otp_sent: boolean }>('generate-otp', { id_number: aadhaarNumber });
+  if (result.status !== 'success' || !result.data?.otp_sent) throw new ApiError(400, 'We could not send an OTP for this Aadhaar number.');
+  // Only the last four digits are ever stored.
+  const { error } = await db.from('aadhaar_otp_requests').insert({
+    request_id: String(result.request_id), user_id: user.id, aadhaar_last4: aadhaarNumber.slice(-4),
+  });
+  if (error) throw error;
+  return { requestId: result.request_id };
+});

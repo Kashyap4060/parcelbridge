@@ -1,21 +1,23 @@
-/**
- * Simple Supabase Authentication Service
- * Handles signup and login with basic profile management
- */
-
-import { supabase } from '@/lib/supabase';
-import { User, Session, AuthError } from '@supabase/supabase-js';
+/** Email and password authentication on Supabase. */
+import type { AuthError, Session } from '@supabase/supabase-js';
+import { isSupabaseConfigured, supabase } from './supabase';
+import { normalizePhone } from './validation';
 
 export interface UserProfile {
-  id: string; // Supabase auth.uid()
+  id: string;
   email: string;
   phone: string;
   firstName: string;
   lastName: string;
   role?: 'sender' | 'carrier';
+  isAdmin: boolean;
   isEmailVerified: boolean;
+  isAadhaarVerified: boolean;
+  walletBalance: number;
+  lockedAmount: number;
+  dateOfBirth: string;
+  address: string;
   createdAt: string;
-  updatedAt: string;
 }
 
 export interface SignupData {
@@ -28,279 +30,96 @@ export interface SignupData {
 
 export interface AuthResponse {
   user?: UserProfile;
-  error?: string;
   session?: Session;
+  error?: string;
+  /** Account created, but the email link has to be opened before signing in. */
+  needsEmailConfirmation?: boolean;
+  /** Sign-in refused because the email link has not been opened. */
+  emailNotConfirmed?: boolean;
 }
 
-export class SimpleAuthService {
-  /**
-   * Sign up a new user with email and password
-   */
-  /**
-   * Sign up a new user with email and password
-   * Profile creation is handled automatically by database trigger
-   */
-  async signUp(signupData: SignupData): Promise<AuthResponse> {
-    try {
-      // Create the user in Supabase Auth with metadata for the trigger
-      const { data, error: authError } = await supabase.auth.signUp({
-        email: signupData.email,
-        password: signupData.password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-          data: {
-            first_name: signupData.firstName,
-            last_name: signupData.lastName,
-            phone: signupData.phone
-          }
-        }
-      });
+export const cleanEmail = (email: string) => email.trim().toLowerCase();
 
-      if (authError) {
-        console.error('Auth signup error:', authError);
-        return { error: authError.message };
-      }
+const NOT_CONFIGURED = 'Sign-in is not set up on this site yet. Please contact support.';
 
-      if (!data.user) {
-        return { error: 'Failed to create user account' };
-      }
-
-      // Profile is created automatically by database trigger
-      // We don't need to manually create it anymore
-      
-      // Return user data based on the signup information
-      // The actual profile will be available after email confirmation
-      const userProfile: UserProfile = {
-        id: data.user.id,
-        email: signupData.email,
-        phone: signupData.phone,
-        firstName: signupData.firstName,
-        lastName: signupData.lastName,
-        isEmailVerified: data.user.email_confirmed_at ? true : false,
-        createdAt: data.user.created_at || new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
-
-      return { 
-        user: userProfile, 
-        session: data.session || undefined,
-        error: undefined 
-      };
-
-    } catch (error) {
-      console.error('Signup error:', error);
-      return { error: 'An unexpected error occurred during signup' };
-    }
+export function authMessage(error: Pick<AuthError, 'message' | 'code' | 'status'>): string {
+  switch (error.code) {
+    case 'invalid_credentials': return 'Wrong email or password.';
+    case 'email_not_confirmed': return 'Please confirm your email first. Check your inbox for the link.';
+    case 'user_already_exists':
+    case 'email_exists': return 'An account with this email already exists. Please sign in.';
+    case 'weak_password': return 'Please choose a stronger password.';
+    case 'same_password': return 'Choose a password you have not used before.';
+    case 'over_email_send_rate_limit':
+    case 'over_request_rate_limit': return 'Too many attempts. Please wait a few minutes and try again.';
+    case 'signup_disabled': return 'New sign-ups are closed at the moment.';
   }
-
-  /**
-   * Sign in with email and password
-   */
-  async signIn(email: string, password: string): Promise<AuthResponse> {
-    try {
-      const { data, error: authError } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      if (authError) {
-        console.error('Auth signin error:', authError);
-        return { error: authError.message };
-      }
-
-      if (!data.user || !data.session) {
-        return { error: 'Failed to sign in' };
-      }
-
-      // Get user profile
-      const { data: profileData, error: profileError } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .eq('id', data.user.id)
-        .single();
-
-      if (profileError) {
-        console.error('Error fetching user profile:', profileError);
-        return { error: 'Failed to fetch user profile' };
-      }
-
-      const userProfile: UserProfile = {
-        id: profileData.id,
-        email: profileData.email,
-        phone: profileData.phone_number,
-        firstName: profileData.first_name,
-        lastName: profileData.last_name,
-        role: profileData.role,
-        isEmailVerified: profileData.is_email_verified,
-        createdAt: profileData.created_at,
-        updatedAt: profileData.updated_at || profileData.created_at
-      };
-
-      return { 
-        user: userProfile, 
-        session: data.session || undefined,
-        error: undefined 
-      };
-
-    } catch (error) {
-      console.error('Signin error:', error);
-      return { error: 'An unexpected error occurred during signin' };
-    }
-  }
-
-  /**
-   * Sign out the current user
-   */
-  async signOut(): Promise<{ error?: string }> {
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        console.error('Signout error:', error);
-        return { error: error.message };
-      }
-      return {};
-    } catch (error) {
-      console.error('Signout error:', error);
-      return { error: 'An unexpected error occurred during signout' };
-    }
-  }
-
-  /**
-   * Get the current authenticated user
-   */
-  async getCurrentUser(): Promise<AuthResponse> {
-    try {
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-
-      if (sessionError) {
-        console.error('Session error:', sessionError);
-        return { error: sessionError.message };
-      }
-
-      if (!session?.user) {
-        return { error: 'No authenticated user found' };
-      }
-
-      // Get user profile
-      const { data: profileData, error: profileError } = await supabase
-        .from('user_profiles')
-        .select('*')
-        .eq('id', session.user.id)
-        .single();
-
-      if (profileError) {
-        console.error('Error fetching user profile:', profileError);
-        return { error: 'Failed to fetch user profile' };
-      }
-
-      const userProfile: UserProfile = {
-        id: profileData.id,
-        email: profileData.email,
-        phone: profileData.phone_number,
-        firstName: profileData.first_name,
-        lastName: profileData.last_name,
-        role: profileData.role,
-        isEmailVerified: profileData.is_email_verified,
-        createdAt: profileData.created_at,
-        updatedAt: profileData.updated_at || profileData.created_at
-      };
-
-      return { 
-        user: userProfile, 
-        session: session || undefined,
-        error: undefined 
-      };
-
-    } catch (error) {
-      console.error('Get current user error:', error);
-      return { error: 'An unexpected error occurred while fetching user' };
-    }
-  }
-
-  /**
-   * Update user role
-   */
-  async updateUserRole(userId: string, role: 'sender' | 'carrier'): Promise<{ error?: string }> {
-    try {
-      // First, get the current role for audit logging
-      const { data: currentProfile, error: fetchError } = await supabase
-        .from('user_profiles')
-        .select('role')
-        .eq('id', userId)
-        .single();
-
-      if (fetchError) {
-        console.error('Error fetching current role:', fetchError);
-        return { error: 'Failed to fetch current role' };
-      }
-
-      const previousRole = currentProfile?.role || null;
-
-      // Update the user's role
-      const { error } = await supabase
-        .from('user_profiles')
-        .update({ role })
-        .eq('id', userId);
-
-      if (error) {
-        console.error('Error updating user role:', error);
-        return { error: 'Failed to update user role' };
-      }
-
-      // Log the role change for audit purposes
-      try {
-        const { error: logError } = await supabase
-          .from('user_role_history')
-          .insert({
-            firebase_uid: userId,
-            previous_role: previousRole,
-            new_role: role,
-            reason: 'User initiated role change',
-            created_at: new Date().toISOString()
-          });
-
-        if (logError) {
-          console.warn('Failed to log role change:', logError);
-          // Don't fail the main operation if logging fails
-        }
-      } catch (logError) {
-        console.warn('Error logging role change:', logError);
-      }
-
-      return {};
-    } catch (error) {
-      console.error('Update role error:', error);
-      return { error: 'An unexpected error occurred while updating role' };
-    }
-  }
-
-  /**
-   * Check if email is already registered
-   */
-  async checkEmailExists(email: string): Promise<boolean> {
-    try {
-      const { data, error } = await supabase
-        .from('user_profiles')
-        .select('id')
-        .eq('email', email)
-        .limit(1);
-
-      if (error) {
-        console.error('Error checking email:', error);
-        return false;
-      }
-
-      return data && data.length > 0;
-    } catch (error) {
-      console.error('Check email error:', error);
-      return false;
-    }
-  }
+  if (/fetch|network|load failed/i.test(error.message)) return 'Could not reach the sign-in service. Check your connection and try again.';
+  return error.message || 'Something went wrong. Please try again.';
 }
 
-// Export a singleton instance
-export const simpleAuth = new SimpleAuthService();
+/** Loads the signed-in user's profile, creating it if it is missing. */
+export async function loadProfile(): Promise<UserProfile> {
+  const { data, error } = await supabase.rpc('ensure_profile');
+  if (error) throw new Error(/fetch/i.test(error.message) ? 'Could not reach the server.' : 'Could not load your profile.');
+  if (!data?.id) throw new Error('This account no longer exists.');
+  return {
+    id: data.id, email: data.email ?? '', phone: data.phone_number ?? '',
+    firstName: data.first_name, lastName: data.last_name, role: data.role ?? undefined,
+    isAdmin: data.is_admin, isEmailVerified: data.is_email_verified, isAadhaarVerified: data.is_aadhaar_verified,
+    walletBalance: Number(data.wallet_balance), lockedAmount: Number(data.locked_amount),
+    dateOfBirth: data.date_of_birth ?? '', address: data.address ?? '', createdAt: data.created_at,
+  };
+}
 
+export async function signUp(form: SignupData): Promise<AuthResponse> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED };
+  const { data, error } = await supabase.auth.signUp({
+    email: cleanEmail(form.email),
+    password: form.password,
+    options: {
+      emailRedirectTo: `${window.location.origin}/auth/callback`,
+      data: { first_name: form.firstName.trim(), last_name: form.lastName.trim(), phone: normalizePhone(form.phone) ?? '' },
+    },
+  });
+  if (error) return { error: authMessage(error) };
+  // Supabase hides duplicates by returning a user with no identities.
+  if (data.user && !data.user.identities?.length) return { error: 'An account with this email already exists. Please sign in.' };
+  if (!data.session) return { needsEmailConfirmation: true };
+  return { session: data.session, user: await loadProfile() };
+}
 
+export async function signIn(email: string, password: string): Promise<AuthResponse> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED };
+  const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail(email), password });
+  if (error) return { error: authMessage(error), emailNotConfirmed: error.code === 'email_not_confirmed' };
+  return { session: data.session, user: await loadProfile() };
+}
 
+export async function resendConfirmation(email: string): Promise<{ error?: string }> {
+  const { error } = await supabase.auth.resend({
+    type: 'signup', email: cleanEmail(email), options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+  });
+  return error ? { error: authMessage(error) } : {};
+}
 
+export async function requestPasswordReset(email: string): Promise<{ error?: string }> {
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED };
+  const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail(email), { redirectTo: `${window.location.origin}/auth/reset-password` });
+  return error ? { error: authMessage(error) } : {};
+}
+
+export async function changePassword(password: string): Promise<{ error?: string }> {
+  const { error } = await supabase.auth.updateUser({ password });
+  return error ? { error: authMessage(error) } : {};
+}
+
+export type ProfileChanges = Partial<{
+  first_name: string; last_name: string; phone_number: string; role: 'sender' | 'carrier'; date_of_birth: string | null; address: string;
+}>;
+
+export async function updateProfile(userId: string, changes: ProfileChanges): Promise<{ error?: string }> {
+  const { error } = await supabase.from('user_profiles').update(changes).eq('id', userId);
+  if (error) console.error('Profile update failed:', error.message);
+  return error ? { error: 'Could not save your changes. Please try again.' } : {};
+}

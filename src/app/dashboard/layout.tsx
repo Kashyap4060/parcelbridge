@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import { NotificationBell } from '@/components/NotificationBell';
 import { useSimpleAuth } from '@/hooks/useSimpleAuth';
 import { Button } from '@/components/ui/button';
 import { ModeToggle } from '@/components/mode-toggle';
@@ -24,6 +26,7 @@ interface SidebarNavItem {
   href: string;
   icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
   roles?: string[];
+  adminOnly?: boolean;
 }
 
 const navigation: SidebarNavItem[] = [
@@ -34,23 +37,28 @@ const navigation: SidebarNavItem[] = [
   { title: 'Add Journey', href: '/dashboard/carrier/add-journey', icon: MapIcon, roles: ['carrier'] },
   { title: 'My Journeys', href: '/dashboard/carrier/journeys', icon: TruckIcon, roles: ['carrier'] },
   { title: 'Find Parcels', href: '/dashboard/carrier/parcels', icon: PaperAirplaneIcon, roles: ['carrier'] },
+  { title: 'My Deliveries', href: '/dashboard/carrier/deliveries', icon: TruckIcon, roles: ['carrier'] },
   { title: 'Wallet', href: '/dashboard/wallet', icon: CreditCardIcon },
   { title: 'Profile', href: '/dashboard/profile', icon: UserCircleIcon },
+  { title: 'Verifications', href: '/dashboard/admin/aadhaar-verifications', icon: UserCircleIcon, adminOnly: true },
 ];
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <ProtectedRoute>
+      <DashboardShell>{children}</DashboardShell>
+    </ProtectedRoute>
+  );
+}
+
+function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, signOut } = useSimpleAuth();
   const pathname = usePathname();
-  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Filter navigation based on user role
-  const filteredNavigation = navigation.filter(item => 
-    !item.roles || (user?.role && item.roles.includes(user.role))
+  const filteredNavigation = navigation.filter(item =>
+    item.adminOnly ? user?.isAdmin : !item.roles || (user?.role && item.roles.includes(user.role))
   );
 
   return (
@@ -140,10 +148,7 @@ export default function DashboardLayout({
             <Button
               variant="outline"
               className="w-full justify-start"
-              onClick={() => {
-                signOut();
-                router.push('/');
-              }}
+              onClick={() => signOut()}
             >
               <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -169,14 +174,15 @@ export default function DashboardLayout({
             <h1 className="text-lg font-semibold text-foreground">
               Parcel Bridge
             </h1>
-            <div className="w-10" /> {/* Spacer for centering */}
+            <NotificationBell />
           </div>
         </div>
 
         {/* Page content */}
-        <main className="flex-1 overflow-auto p-6">
+        <div className="flex-1 overflow-auto p-4 sm:p-6">
+          <div className="mb-2 hidden justify-end lg:flex"><NotificationBell /></div>
           {children}
-        </main>
+        </div>
       </div>
     </div>
   );

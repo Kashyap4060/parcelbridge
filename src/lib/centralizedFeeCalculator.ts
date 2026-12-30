@@ -10,6 +10,8 @@
  */
 
 import { getStationDistance } from './stationService';
+import { priceParcel, RATES } from './pricing';
+import { rupees } from './format';
 
 export interface ParcelDetails {
   weight: number; // in kg
@@ -39,38 +41,12 @@ export interface DetailedFeeBreakdown extends FeeBreakdown {
 }
 
 export class CentralizedFeeCalculator {
-  // Pricing constants as per your specifications
-  private static readonly BASE_FEE = 50; // ₹50 base fee
-  private static readonly WEIGHT_RATE = 2; // ₹2 per kg
-  private static readonly DIMENSION_RATE = 1; // ₹1 per cm
-  private static readonly DISTANCE_RATE = 0.5; // ₹0.5 per km
-  
-  // Limits for validation
-  private static readonly MAX_WEIGHT = 50; // kg
-  private static readonly MAX_DIMENSION = 200; // cm
-  private static readonly MIN_DIMENSION = 1; // cm
-  private static readonly MIN_WEIGHT = 0.1; // kg
-
   /**
    * Calculate parcel fee with breakdown
    */
   static async calculateFee(parcel: ParcelDetails): Promise<DetailedFeeBreakdown> {
-    // Validate input
-    this.validateParcel(parcel);
-
-    // Get distance between stations with fallback
-    let distance = await getStationDistance(parcel.fromStationCode, parcel.toStationCode);
-    if (!distance || distance <= 0) {
-      console.log(`⚠️ Using fallback distance of 500km for ${parcel.fromStationCode} → ${parcel.toStationCode}`);
-      distance = 500; // Fallback distance
-    }
-
-    // Calculate fee components
-    const baseFee = this.BASE_FEE;
-    const weightFee = Math.round(parcel.weight * this.WEIGHT_RATE);
-    const dimensionFee = Math.round((parcel.length + parcel.breadth + parcel.height) * this.DIMENSION_RATE);
-    const distanceFee = Math.round(distance * this.DISTANCE_RATE);
-    const totalFee = baseFee + weightFee + dimensionFee + distanceFee;
+    const known = await getStationDistance(parcel.fromStationCode, parcel.toStationCode);
+    const { baseFee, weightFee, dimensionFee, distanceFee, totalFee, distance, distanceIsEstimate } = priceParcel({ ...parcel, width: parcel.breadth }, known);
 
     // Create detailed breakdown
     const breakdown = [
@@ -81,17 +57,17 @@ export class CentralizedFeeCalculator {
       },
       {
         label: 'Weight fee',
-        value: `${parcel.weight} kg × ₹${this.WEIGHT_RATE}`,
+        value: `${parcel.weight} kg × ₹${RATES.perKg}`,
         amount: weightFee
       },
       {
         label: 'Dimension fee',
-        value: `${parcel.length + parcel.breadth + parcel.height} cm × ₹${this.DIMENSION_RATE}`,
+        value: `${parcel.length + parcel.breadth + parcel.height} cm × ₹${RATES.perCm}`,
         amount: dimensionFee
       },
       {
         label: 'Distance fee',
-        value: `${distance} km × ₹${this.DISTANCE_RATE}`,
+        value: `${distance} km${distanceIsEstimate ? ' (estimated)' : ''} × ₹${RATES.perKm}`,
         amount: distanceFee
       }
     ];
@@ -127,49 +103,10 @@ export class CentralizedFeeCalculator {
   }
 
   /**
-   * Validate parcel details
-   */
-  private static validateParcel(parcel: ParcelDetails): void {
-    const { weight, length, breadth, height, fromStationCode, toStationCode } = parcel;
-
-    // Check required fields
-    if (!fromStationCode || !toStationCode) {
-      throw new Error('Both source and destination stations are required');
-    }
-
-    if (fromStationCode === toStationCode) {
-      throw new Error('Source and destination stations cannot be the same');
-    }
-
-    // Validate weight
-    if (weight < this.MIN_WEIGHT) {
-      throw new Error(`Minimum weight is ${this.MIN_WEIGHT} kg`);
-    }
-
-    if (weight > this.MAX_WEIGHT) {
-      throw new Error(`Maximum weight allowed is ${this.MAX_WEIGHT} kg`);
-    }
-
-    // Validate dimensions
-    if (length < this.MIN_DIMENSION || breadth < this.MIN_DIMENSION || height < this.MIN_DIMENSION) {
-      throw new Error(`All dimensions must be at least ${this.MIN_DIMENSION} cm`);
-    }
-
-    if (length > this.MAX_DIMENSION || breadth > this.MAX_DIMENSION || height > this.MAX_DIMENSION) {
-      throw new Error(`Maximum dimension allowed is ${this.MAX_DIMENSION} cm`);
-    }
-  }
-
-  /**
    * Format currency for display
    */
   static formatCurrency(amount: number): string {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0
-    }).format(amount);
+    return rupees(amount);
   }
 
   /**
@@ -194,7 +131,7 @@ export class CentralizedFeeCalculator {
    * Get pricing summary for display
    */
   static getPricingSummary(): string {
-    return `Base: ₹${this.BASE_FEE} + Weight: ₹${this.WEIGHT_RATE}/kg + Size: ₹${this.DIMENSION_RATE}/cm + Distance: ₹${this.DISTANCE_RATE}/km`;
+    return `Base: ₹${RATES.base} + Weight: ₹${RATES.perKg}/kg + Size: ₹${RATES.perCm}/cm + Distance: ₹${RATES.perKm}/km`;
   }
 
   /**
@@ -214,10 +151,10 @@ export class CentralizedFeeCalculator {
 }
 
 // Export for backwards compatibility and ease of use
-export const calculateParcelFee = CentralizedFeeCalculator.calculateFee;
-export const calculateQuickFee = CentralizedFeeCalculator.calculateQuickFee;
-export const formatCurrency = CentralizedFeeCalculator.formatCurrency;
-export const formatDeliveryTime = CentralizedFeeCalculator.formatDeliveryTime;
-export const canCalculateFee = CentralizedFeeCalculator.canCalculate;
+export const calculateParcelFee = CentralizedFeeCalculator.calculateFee.bind(CentralizedFeeCalculator);
+export const calculateQuickFee = CentralizedFeeCalculator.calculateQuickFee.bind(CentralizedFeeCalculator);
+export const formatCurrency = CentralizedFeeCalculator.formatCurrency.bind(CentralizedFeeCalculator);
+export const formatDeliveryTime = CentralizedFeeCalculator.formatDeliveryTime.bind(CentralizedFeeCalculator);
+export const canCalculateFee = CentralizedFeeCalculator.canCalculate.bind(CentralizedFeeCalculator);
 
 export default CentralizedFeeCalculator;

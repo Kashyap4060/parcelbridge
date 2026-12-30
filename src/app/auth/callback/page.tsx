@@ -1,56 +1,35 @@
-'use client'
+'use client';
 
-import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { supabase } from '@/lib/supabase'
-import { Card, CardContent } from '@/components/ui/card'
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useSimpleAuth } from '@/hooks/useSimpleAuth';
+import { AuthPage } from '@/components/auth/AuthForm';
+import { Button } from '@/components/ui/button';
+import { PageSpinner } from '@/components/ui/spinner';
 
+/** Landing page for the email confirmation link. The Supabase client reads the session from the URL. */
 export default function AuthCallback() {
-  const router = useRouter()
+  const router = useRouter();
+  const { user, session, loading } = useSimpleAuth();
+  const [linkFailed, setLinkFailed] = useState(false);
 
   useEffect(() => {
-    const handleAuthCallback = async () => {
-      try {
-        // Handle the auth callback
-        const { data, error } = await supabase.auth.getSession()
-        
-        if (error) {
-          console.error('Auth callback error:', error)
-          router.push('/auth/login?error=callback_failed')
-          return
-        }
+    if (/[#?&]error(_code|_description)?=/.test(window.location.hash + window.location.search)) setLinkFailed(true);
+  }, []);
+  useEffect(() => {
+    if (!loading && session) router.replace(user && !user.role ? '/auth/select-role' : '/dashboard');
+  }, [loading, session, user, router]);
 
-        if (data.session) {
-          // User is authenticated, redirect to dashboard
-          router.push('/dashboard')
-        } else {
-          // No session, redirect to login
-          router.push('/auth/login')
-        }
-      } catch (error) {
-        console.error('Callback handling error:', error)
-        router.push('/auth/login?error=callback_failed')
-      }
-    }
-
-    handleAuthCallback()
-  }, [router])
-
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <Card className="w-full max-w-md">
-        <CardContent className="pt-6">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <h2 className="text-lg font-semibold text-gray-900 mb-2">
-              Completing Authentication
-            </h2>
-            <p className="text-sm text-gray-600">
-              Please wait while we redirect you...
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  )
+  if (!loading && !session) {
+    return (
+      <AuthPage
+        title={linkFailed ? 'This link has expired' : 'Email confirmed'}
+        subtitle={linkFailed ? 'Sign in to get a new confirmation link.' : 'You can sign in now.'}
+      >
+        <Button asChild className="w-full"><Link href="/auth/login">Go to sign in</Link></Button>
+      </AuthPage>
+    );
+  }
+  return <PageSpinner label="Signing you in..." />;
 }

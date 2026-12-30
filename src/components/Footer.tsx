@@ -1,6 +1,10 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
 import Link from 'next/link'
 
 export function Footer() {
+  if (usePathname()?.startsWith('/dashboard')) return null;
   const currentYear = new Date().getFullYear()
 
   return (
