@@ -84,7 +84,7 @@ export default function HowItWorks() {
               <div className="bg-purple-600 text-white rounded-full w-8 h-8 flex items-center justify-center mx-auto mb-4 text-sm font-bold">3</div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">Secure Delivery</h3>
               <p className="text-gray-600">
-                Track your parcel in real-time with OTP-based secure handover and escrow payment protection
+                Track your parcel in real-time with OTP-based secure handover. The carrier is paid only after delivery
               </p>
             </div>
           </div>
@@ -132,7 +132,7 @@ export default function HowItWorks() {
               <div className="bg-red-600 text-white rounded-full w-8 h-8 flex items-center justify-center mx-auto mb-4 text-sm font-bold">3</div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">Get Paid</h3>
               <p className="text-gray-600">
-                Deliver parcels safely and earn money directly to your wallet with instant payment release
+                Deliver parcels safely and we pay your earnings to your bank account or UPI
               </p>
             </div>
           </div>
@@ -162,8 +162,8 @@ export default function HowItWorks() {
             
             <div className="text-center">
               <CurrencyRupeeIcon className="w-12 h-12 text-yellow-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Escrow Protection</h3>
-              <p className="text-gray-300 text-sm">Payment held securely until successful delivery</p>
+              <h3 className="text-lg font-semibold mb-2">Pay After Delivery</h3>
+              <p className="text-gray-300 text-sm">Carriers are paid only after the parcel is delivered</p>
             </div>
             
             <div className="text-center">

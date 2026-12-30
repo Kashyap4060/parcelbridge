@@ -145,10 +145,6 @@ export default function Pricing() {
                   <CheckIcon className="w-5 h-5 text-green-500 mr-3" />
                   <span>Priority support</span>
                 </li>
-                <li className="flex items-center">
-                  <CheckIcon className="w-5 h-5 text-green-500 mr-3" />
-                  <span>Insurance coverage</span>
-                </li>
               </ul>
               <button className="w-full py-3 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-500">
                 Choose Premium
@@ -222,7 +218,7 @@ export default function Pricing() {
               <div className="text-3xl font-bold text-purple-600 mb-2">70%</div>
               <h3 className="text-xl font-semibold text-gray-900 mb-4">Commission Share</h3>
               <p className="text-gray-600">
-                Carriers keep 70% of delivery fees. No hidden deductions. Instant payment to your wallet
+                Carriers keep 70% of delivery fees. Paid to your bank account or UPI after each delivery
               </p>
             </div>
           </div>
@@ -259,8 +255,7 @@ export default function Pricing() {
                 When do I pay for the delivery?
               </h3>
               <p className="text-gray-600">
-                Payment is processed when a carrier accepts your delivery request. The amount is held in escrow 
-                and released only after successful delivery confirmation.
+                You pay by UPI or card when you book. We then find a carrier, and pay them only after the parcel is delivered.
               </p>
             </div>
             
@@ -269,8 +264,7 @@ export default function Pricing() {
                 Can I get a refund if delivery fails?
               </h3>
               <p className="text-gray-600">
-                Yes! If delivery fails due to carrier issues, you get a full refund to your wallet within 24 hours. 
-                Your money is always protected with our escrow system.
+                Yes. You get a full refund to your original payment method, which usually takes 8 to 12 working days.
               </p>
             </div>
           </div>

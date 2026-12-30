@@ -11,7 +11,7 @@ Next.js 14, Supabase (auth and Postgres), Razorpay, QuickeKYC (Aadhaar), RapidAP
 3. Create the tables: `npx supabase link`, then `npx supabase db push` (or paste `supabase/migrations/*.sql` into the SQL editor). Use an empty project.
 4. Load stations and timetable: `node --env-file=.env.local scripts/seed.mjs`
 5. In Supabase > Authentication > URL Configuration, set the Site URL to your domain and allow `https://<domain>/auth/callback` and `https://<domain>/auth/reset-password`. Set up custom SMTP too: the built-in mail sender is only for testing.
-6. In Razorpay, add the webhook `https://<domain>/api/payments/webhook` for `payment.authorized`, `payment.captured` and `payment.failed`.
+6. In Razorpay, add the webhook `https://<domain>/api/payments/webhook` for `payment.authorized`, `payment.captured`, `payment.failed`, `refund.processed` and `refund.failed`.
 7. Set the same variables in Vercel and deploy. `/api/health` shows which services are configured.
 
 Make yourself an admin in the SQL editor: `update user_profiles set is_admin = true where email = 'you@example.com';`
@@ -21,15 +21,16 @@ Make yourself an admin in the SQL editor: `update user_profiles set is_admin = t
 | | |
 |---|---|
 | Fee | ₹50 + ₹2/kg + ₹1/cm (length + breadth + height) + ₹0.50/km (`src/lib/pricing.ts`) |
-| Carrier's share | 70%, paid to the wallet on delivery (`src/lib/rules.ts`) |
-| Collateral | ₹300 held while carrying; lost if the carrier cancels within 24 hours of departure |
+| Carrier's share | 70%, owed on delivery and paid by an admin to the carrier's bank or UPI (`src/lib/rules.ts`) |
+| Deposit | ₹300 per parcel, paid through Razorpay to accept it and refunded after delivery; kept if the carrier cancels within 24 hours of departure, does not turn up, or loses the parcel |
 | Matching | Pickup and drop lie on the carrier's route in the right order, within 7 days of the preferred date |
-| Cancelling | Free with a full wallet refund until a carrier accepts |
+| Cancelling | Free until a carrier accepts, with a full refund to the original payment method |
 
 ## How it fits together
 
 - The browser signs in with Supabase and can read only its own rows (row security).
 - Money, status changes and other people's details go through `src/app/api`. `userRoute` checks the access token; user ids are never taken from the request.
+- There is no wallet. Payouts, refunds that Razorpay refused, and deliveries that went wrong are handled on `/dashboard/admin/payments`. Refunds need enough balance in the Razorpay account.
 - Each money operation is one database function in the migration, so it either happens completely or not at all, and only once.
 
 ## Check

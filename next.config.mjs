@@ -2,6 +2,9 @@
 const nextConfig = {
   poweredByHeader: false,
   images: { unoptimized: true },
+  async redirects() {
+    return [{ source: '/dashboard/wallet/:path*', destination: '/dashboard/payments', permanent: false }];
+  },
   // The API is called only from this site, so it sends no cross-origin headers.
   async headers() {
     return [{

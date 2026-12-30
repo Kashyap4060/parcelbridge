@@ -1,11 +1,7 @@
 import { z } from 'zod';
-import { ApiError, must, userRoute, type Caller } from '@/lib/server/http';
+import { must, requireAdmin, userRoute } from '@/lib/server/http';
 
 export const dynamic = 'force-dynamic';
-
-function requireAdmin(user: Caller) {
-  if (!user.isAdmin) throw new ApiError(403, 'Admins only.');
-}
 
 export const GET = userRoute(async ({ db, user }) => {
   requireAdmin(user);

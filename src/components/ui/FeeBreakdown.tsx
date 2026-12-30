@@ -136,7 +136,6 @@ export function FeeBreakdown({
                 <li>• Secure packaging and handling</li>
                 <li>• Real-time tracking</li>
                 <li>• OTP-verified delivery</li>
-                <li>• Insurance coverage up to ₹{Math.min(result.totalFee * 10, 10000)}</li>
               </ul>
             </div>
           </>

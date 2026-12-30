@@ -4,6 +4,8 @@ import { createHmac } from 'node:crypto';
 export const SECRET = 'rzp-secret';
 export const HOOK = 'hook-secret';
 const orders = globalThis.__orders ??= new Map();
+/** Refunds made, by payment id. */
+export const refunds = globalThis.__refunds ??= new Map();
 const real = globalThis.fetch;
 
 /** A payment id is "pay_<status>_<order id>", so tests choose the outcome. */
@@ -27,6 +29,13 @@ export function install() {
         return Response.json({ id, amount: body.amount, currency: 'INR' });
       }
       const id = url.pathname.split('/')[3];
+      if (url.pathname.endsWith('/refunds')) return Response.json({ items: refunds.has(id) ? [refunds.get(id)] : [] });
+      if (url.pathname.endsWith('/refund')) {
+        if (globalThis.__refundsDown) return Response.json({ error: { description: 'not enough balance' } }, { status: 400 });
+        if (refunds.has(id)) return Response.json({ error: { description: 'fully refunded already' } }, { status: 400 });
+        refunds.set(id, { id: `rfnd_${refunds.size + 1}`, payment_id: id, amount: body.amount, status: 'pending' });
+        return Response.json(refunds.get(id));
+      }
       return Response.json(url.pathname.endsWith('/capture') ? { ...payment(id), status: 'captured' } : payment(id));
     }
     if (url.hostname.endsWith('rapidapi.com')) {

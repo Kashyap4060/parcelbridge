@@ -46,7 +46,7 @@ export default function RefundPolicy() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="bg-white rounded-lg shadow-sm p-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-6">Cancellation & Refunds Policy</h1>
-          <p className="text-gray-500 mb-8">Last updated: November 2025</p>
+          <p className="text-gray-500 mb-8">Last updated: December 2026</p>
 
           <div className="space-y-8 text-gray-700">
             <section>
@@ -89,7 +89,7 @@ export default function RefundPolicy() {
                   <strong>Decision:</strong> A decision will be made within 7-10 business days.
                 </p>
                 <p>
-                  <strong>Processing:</strong> Approved refunds will be credited to the original payment method within 5-7 business days.
+                  <strong>Processing:</strong> Approved refunds will be credited to the original payment method, usually within 8 to 12 working days.
                 </p>
               </div>
             </section>
@@ -99,7 +99,6 @@ export default function RefundPolicy() {
               <ul className="list-disc pl-6 space-y-2">
                 <li>Service fees for completed deliveries</li>
                 <li>Premiums for expedited delivery</li>
-                <li>Insurance premiums that were applied</li>
               </ul>
             </section>
 
@@ -117,8 +116,8 @@ export default function RefundPolicy() {
                 If a carrier cancels an accepted delivery request:
               </p>
               <ul className="list-disc pl-6 space-y-2 mt-3">
-                <li>The sender will receive a full refund minus the platform fee (if applicable)</li>
-                <li>The carrier will face penalties as per the user agreement</li>
+                <li>We look for another carrier, and the sender can cancel for a full refund until one accepts</li>
+                <li>The carrier's ₹300 deposit is refunded if they cancel more than 24 hours before departure, and may be kept otherwise</li>
                 <li>Repeated cancellations may result in account suspension</li>
               </ul>
             </section>

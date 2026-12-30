@@ -1,6 +1,6 @@
 // In-process Postgres with the bits of Supabase the migration relies on.
 import { PGlite } from '@electric-sql/pglite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { after } from 'node:test';
 
 // An open PGlite keeps the process alive long after the tests finish.
@@ -23,7 +23,8 @@ export async function freshDb() {
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
   `);
-  await db.exec(readFileSync(new URL('../supabase/migrations/20261230000000_baseline.sql', import.meta.url), 'utf8'));
+  const folder = new URL('../supabase/migrations/', import.meta.url);
+  for (const file of readdirSync(folder).filter(f => f.endsWith('.sql')).sort()) await db.exec(readFileSync(new URL(file, folder), 'utf8'));
   await db.exec(`
     insert into railway_stations values ('AAA','ALPHA'),('BBB','BRAVO JN'),('CCC','CHARLIE'),('DDD','DELTA');
     insert into train_stops (train_no, sequence, station_code, distance_km) values
@@ -33,10 +34,9 @@ export async function freshDb() {
 
 export type Db = Awaited<ReturnType<typeof freshDb>>;
 
-export async function addUser(db: Db, id: string, role: string | null, balance = 0) {
+export async function addUser(db: Db, id: string, role: string | null) {
   await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`,
     [id, `${id.slice(-1)}@x.test`, JSON.stringify({ first_name: 'U' + id.slice(-1), last_name: 'T', phone: '9876543210', role })]);
-  await db.query('update user_profiles set wallet_balance = $2 where id = $1', [id, balance]);
 }
 
 export async function as<T>(db: Db, role: string, uid: string, sql: string, params: unknown[] = []): Promise<T[]> {
@@ -66,13 +66,20 @@ export async function addJourney(db: Db, carrier = B, days = 5, pnr = '123456789
   return r.rows[0].id;
 }
 
-export async function order(db: Db, user: string, parcel: string | null, id: string, paise: number) {
-  await db.query(`insert into payment_records (user_id, parcel_request_id, purpose, razorpay_order_id, amount_paise) values ($1,$2,$3,$4,$5)`,
-    [user, parcel, parcel ? 'parcel' : 'wallet_topup', id, paise]);
+export async function order(db: Db, user: string, parcel: string | null, id: string, paise: number, journey: string | null = null) {
+  await db.query(`insert into payment_records (user_id, parcel_request_id, journey_id, purpose, razorpay_order_id, amount_paise) values ($1,$2,$3,$4,$5,$6)`,
+    [user, parcel, journey, journey ? 'deposit' : 'parcel', id, paise]);
 }
 
 export const one = async (db: Db, sql: string, p: unknown[] = []) => (await db.query<any>(sql, p)).rows[0];
-export const wallet = async (db: Db, id: string) => {
-  const r = await one(db, 'select wallet_balance b, locked_amount l from user_profiles where id=$1', [id]);
-  return [Number(r.b), Number(r.l)];
-};
+/** Orders whose money is going back. */
+export const refunded = async (db: Db) =>
+  (await db.query<any>('select p.razorpay_order_id o from refunds r join payment_records p on p.id = r.payment_id order by 1')).rows.map(r => r.o as string);
+
+let n = 0;
+/** Pays the deposit for a parcel and returns the order id with the outcome. */
+export async function deposit(db: Db, carrier: string, parcel: string, journey: string) {
+  const id = `d${++n}`;
+  await order(db, carrier, parcel, id, 30000, journey);
+  return { id, ...(await call(db, 'apply_captured_payment', id, 'pay_' + id, 30000, 'upi')) };
+}

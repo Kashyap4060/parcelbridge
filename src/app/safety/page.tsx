@@ -105,9 +105,9 @@ export default function Safety() {
                 <div className="flex items-start space-x-4">
                   <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Escrow Payment System</h3>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Carriers Paid After Delivery</h3>
                     <p className="text-gray-600">
-                      Your money is held securely in escrow until successful delivery. No payment to carriers until you confirm receipt.
+                      A carrier is paid only after your receiver gives them the delivery code.
                     </p>
                   </div>
                 </div>
@@ -115,9 +115,9 @@ export default function Safety() {
                 <div className="flex items-start space-x-4">
                   <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Instant Refunds</h3>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Full Refunds</h3>
                     <p className="text-gray-600">
-                      If delivery fails or gets cancelled, get instant refund to your wallet. No waiting periods.
+                      If delivery fails, or you cancel before a carrier accepts, your fee goes back to your original payment method.
                     </p>
                   </div>
                 </div>
@@ -125,9 +125,9 @@ export default function Safety() {
                 <div className="flex items-start space-x-4">
                   <div className="w-2 h-2 bg-green-500 rounded-full mt-2"></div>
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Insurance Coverage</h3>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Carrier Deposits</h3>
                     <p className="text-gray-600">
-                      Optional insurance coverage up to ₹10,000 for high-value items. Complete protection for your parcels.
+                      Every carrier pays a ₹300 deposit for each parcel. They get it back only after delivering it.
                     </p>
                   </div>
                 </div>

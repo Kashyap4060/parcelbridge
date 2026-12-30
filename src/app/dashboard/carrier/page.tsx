@@ -6,17 +6,13 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import { Empty, LoadError, PageTitle, StatusBadge } from '@/components/parcels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { CollateralStatus } from '@/components/ui/CollateralStatus';
 import { useLoad } from '@/hooks/useLoad';
-import { useSimpleAuth } from '@/hooks/useSimpleAuth';
-import { collateral } from '@/lib/carrier';
 import { clock, day, rupees } from '@/lib/format';
 import { carriedParcels, myJourneys } from '@/lib/parcels';
 import { CARRIER_SHARE } from '@/lib/rules';
 import { todayInIndia } from '@/lib/validation';
 
 function CarrierHome() {
-  const { user } = useSimpleAuth();
   const parcels = useLoad(carriedParcels);
   const journeys = useLoad(myJourneys);
   const active = parcels.data?.filter(p => p.status === 'ACCEPTED' || p.status === 'IN_TRANSIT');
@@ -47,7 +43,6 @@ function CarrierHome() {
             {upcoming?.length === 0 && <Empty title="No journeys planned" action={<Button size="sm" asChild><Link href="/dashboard/carrier/add-journey">Add a journey</Link></Button>} />}
           </CardContent>
         </Card>
-        {user && <CollateralStatus {...collateral(user)} />}
       </div>
     </div>
   );

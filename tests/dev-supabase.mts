@@ -8,8 +8,8 @@ const { url, mail } = await startSupabase(db, { port: 54399, confirmEmail: true 
 let shown = 0;
 setInterval(() => { for (; shown < mail.length; shown++) console.log('MAIL', JSON.stringify(mail[shown])); }, 100);
 setInterval(() => undefined, 1 << 30);
-if (process.env.TEST_CREDIT) {
-  // Give every carrier money, so an end-to-end run can cover collateral without a second checkout.
-  setInterval(() => db.query('update user_profiles set wallet_balance = 1000 where role = $1 and wallet_balance = 0 and locked_amount = 0', ['carrier']), 300);
+if (process.env.TEST_ADMIN) {
+  // Lets an end-to-end run use the admin pages.
+  setInterval(() => db.query('update user_profiles set is_admin = true where email = $1 and not is_admin', [process.env.TEST_ADMIN]), 300);
 }
 console.log('READY', url);

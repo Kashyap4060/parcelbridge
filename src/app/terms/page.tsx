@@ -29,7 +29,7 @@ export default function Terms() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="bg-white rounded-lg shadow-sm p-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-6">Terms & Conditions</h1>
-          <p className="text-gray-500 mb-8">Last updated: January 2025</p>
+          <p className="text-gray-500 mb-8">Last updated: December 2026</p>
 
           <div className="space-y-8">
             <section>
@@ -46,9 +46,8 @@ export default function Terms() {
               <h2 className="text-2xl font-bold text-gray-900 mb-4">2. Service Description</h2>
               <div className="text-gray-700 space-y-4">
                 <p>
-                  Parcel Bridge is a technology platform that connects parcel senders with train passengers (carriers) 
-                  to facilitate parcel delivery services across India. We act as an intermediary and do not directly 
-                  provide delivery services.
+                  Parcel Bridge sells parcel delivery to senders and is responsible to them for the service. We carry parcels through 
+                  independent train passengers (carriers), who work for us as contractors and are paid by us.
                 </p>
               </div>
             </section>
@@ -93,18 +92,19 @@ export default function Terms() {
               <h2 className="text-2xl font-bold text-gray-900 mb-4">5. Payment and Fees</h2>
               <div className="text-gray-700 space-y-4">
                 <p>
-                  All payments are processed through our secure payment system. Fees are clearly displayed before 
-                  booking confirmation. Refunds are subject to our refund policy and specific circumstances.
+                  Senders pay Parcel Bridge for each delivery through Razorpay. We do not offer a wallet or store money for users. Approved refunds go back to the original payment method.
+                </p>
+                <p>
+                  Carriers pay Parcel Bridge a refundable deposit of ₹300 for each parcel they accept. We refund it after delivery, or if the carrier cancels more than 24 hours before departure. We may keep it if the carrier cancels later than that, does not collect the parcel, or loses it. We pay carriers 70% of the delivery fee after delivery, to the bank account or UPI ID they give us, less any tax we must deduct.
                 </p>
               </div>
             </section>
 
             <section>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">6. Liability and Insurance</h2>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">6. Liability</h2>
               <div className="text-gray-700 space-y-4">
                 <p>
-                  While we provide insurance coverage for eligible parcels, our liability is limited to the declared 
-                  value of the parcel. Users are encouraged to declare accurate values and use appropriate packaging.
+                  Parcels are not insured. If we lose or damage a parcel, contact us within 30 days and we will review your claim. Do not send valuable items, and use suitable packaging.
                 </p>
               </div>
             </section>

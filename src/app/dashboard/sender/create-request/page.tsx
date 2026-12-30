@@ -89,7 +89,7 @@ function CreateRequest() {
       <Card className="mx-auto max-w-xl">
         <CardHeader><CardTitle>Request saved. Pay {rupees(created.amount)} to publish it.</CardTitle></CardHeader>
         <CardContent className="space-y-5 text-sm">
-          <p>Carriers see your parcel once the fee is paid. We hold the money until your receiver gives the carrier the delivery code. If nobody has accepted, you can cancel for a full refund to your wallet.</p>
+          <p>Carriers see your parcel once the fee is paid. The carrier is paid only after your receiver gives them the delivery code. Until someone accepts, you can cancel for a full refund to your original payment method.</p>
           <PayParcel parcelId={created.id} amount={created.amount} onDone={() => router.push('/dashboard/sender/requests')} />
           <Button variant="link" className="px-0" onClick={() => router.push('/dashboard/sender/requests')}>Pay later</Button>
         </CardContent>

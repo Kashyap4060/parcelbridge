@@ -24,21 +24,21 @@ function loadRazorpay() {
   return script;
 }
 
-export type Purchase = { purpose: 'parcel'; parcelId: string } | { purpose: 'wallet_topup'; amount: number };
+export type Purchase = { purpose: 'parcel'; parcelId: string } | { purpose: 'deposit'; parcelId: string; journeyId: string };
 
-/** Opens Razorpay. "pending" means money may have moved but is not confirmed yet; the webhook will finish it. */
-export async function pay(purchase: Purchase): Promise<'paid' | 'cancelled' | 'pending'> {
+/** Opens Razorpay. "refunded" means the money arrived too late to be used and is going back. "pending" means money may have moved but is not confirmed yet; the webhook will finish it. */
+export async function pay(purchase: Purchase): Promise<'paid' | 'cancelled' | 'pending' | 'refunded'> {
   const [order] = await Promise.all([api<Order>('/api/payments/orders', { body: purchase }), loadRazorpay()]);
   return new Promise(resolve => {
     new window.Razorpay!({
       key: order.keyId, order_id: order.orderId, amount: order.amount, currency: order.currency, prefill: order.prefill,
-      name: 'Parcel Bridge', description: purchase.purpose === 'parcel' ? 'Parcel delivery fee' : 'Wallet top-up',
+      name: 'Parcel Bridge', description: purchase.purpose === 'parcel' ? 'Parcel delivery fee' : 'Refundable deposit',
       theme: { color: '#2563eb' },
       modal: { ondismiss: () => resolve('cancelled') },
       handler: async (response: CheckoutResponse) => {
         try {
-          await api('/api/payments/verify', { body: response });
-          resolve('paid');
+          const result = await api<{ refunded?: boolean }>('/api/payments/verify', { body: response });
+          resolve(result.refunded ? 'refunded' : 'paid');
         } catch {
           resolve('pending');
         }

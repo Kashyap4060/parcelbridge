@@ -1,5 +1,4 @@
 /** Business rules shown to users and enforced by the API. */
-export const COLLATERAL = 300; // rupees locked while a carrier holds a parcel
-export const CARRIER_SHARE = 0.7; // carriers keep 70% of the delivery fee
-export const MIN_TOPUP = 100;
-export const MAX_TOPUP = 50000;
+export const DEPOSIT = 300; // rupees a carrier pays per parcel, refunded after delivery
+export const CARRIER_SHARE = 0.7; // carriers earn 70% of the delivery fee
+export const REFUND_TIME = '8 to 12 working days'; // Razorpay 3-5 plus the bank 5-7

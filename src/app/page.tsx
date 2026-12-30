@@ -75,8 +75,8 @@ export default function Home() {
               <div className="bg-green-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
                 <CurrencyRupeeIcon className="h-8 w-8 text-green-600" />
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">Wallet Payments</h3>
-              <p className="text-gray-500">Secure escrow payments with automatic release</p>
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">Secure Payments</h3>
+              <p className="text-gray-500">Pay by UPI or card. Carriers are paid only after delivery</p>
             </div>
 
             <div className="text-center">

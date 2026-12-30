@@ -41,6 +41,20 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
 export const createOrder = (amountPaise: number, receipt: string, notes: Record<string, string>) =>
   call<{ id: string; amount: number; currency: string }>('/orders', { amount: amountPaise, currency: 'INR', receipt, notes });
 
+export interface RazorpayRefund { id: string; payment_id: string; status: 'pending' | 'processed' | 'failed' }
+
+/** Refunds a payment in full to where it came from. Razorpay refuses a second full refund, so a retry cannot pay twice. */
+export async function refundInFull(paymentId: string, amountPaise: number, retry: boolean): Promise<RazorpayRefund> {
+  const path = `/payments/${encodeURIComponent(paymentId)}`;
+  if (retry) {
+    // The earlier try may have worked without us hearing back.
+    const made = await call<{ items: RazorpayRefund[] }>(`${path}/refunds`);
+    const good = made.items.find(r => r.status !== 'failed');
+    if (good) return good;
+  }
+  return call<RazorpayRefund>(`${path}/refund`, { amount: amountPaise, speed: 'normal' });
+}
+
 /** Returns the payment once captured, capturing it first if Razorpay only authorised it. */
 export async function settle(paymentId: string): Promise<RazorpayPayment> {
   const payment = await call<RazorpayPayment>(`/payments/${encodeURIComponent(paymentId)}`);

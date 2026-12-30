@@ -38,8 +38,9 @@ const navigation: SidebarNavItem[] = [
   { title: 'My Journeys', href: '/dashboard/carrier/journeys', icon: TruckIcon, roles: ['carrier'] },
   { title: 'Find Parcels', href: '/dashboard/carrier/parcels', icon: PaperAirplaneIcon, roles: ['carrier'] },
   { title: 'My Deliveries', href: '/dashboard/carrier/deliveries', icon: TruckIcon, roles: ['carrier'] },
-  { title: 'Wallet', href: '/dashboard/wallet', icon: CreditCardIcon },
+  { title: 'Payments', href: '/dashboard/payments', icon: CreditCardIcon },
   { title: 'Profile', href: '/dashboard/profile', icon: UserCircleIcon },
+  { title: 'Payouts', href: '/dashboard/admin/payments', icon: CreditCardIcon, adminOnly: true },
   { title: 'Verifications', href: '/dashboard/admin/aadhaar-verifications', icon: UserCircleIcon, adminOnly: true },
 ];
 

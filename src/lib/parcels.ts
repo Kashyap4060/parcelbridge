@@ -52,10 +52,6 @@ export const carriedParcels = async () =>
 export const myJourneys = async () =>
   rows<Journey>(await supabase.from('train_journeys').select('*').order('journey_date', { ascending: false }));
 
-export interface WalletEntry { id: string; type: 'CREDIT' | 'DEBIT' | 'LOCK' | 'UNLOCK' | 'FORFEIT'; amount: number; description: string; created_at: string }
-export const walletEntries = async () =>
-  rows<WalletEntry>(await supabase.from('wallet_transactions').select('*').order('created_at', { ascending: false }).limit(200));
-
 export async function deleteJourney(id: string) {
   const deleted = rows(await supabase.from('train_journeys').delete().eq('id', id).select('id'));
   if (!deleted.length) throw new Error('This journey is carrying a parcel, so it cannot be deleted.');

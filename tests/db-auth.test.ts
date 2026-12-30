@@ -29,21 +29,23 @@ test('a user without a profile is healed by ensure_profile', async () => {
 
 test('row security: own rows only, no self-crediting, no service functions', async () => {
   const db = await freshDb();
-  await addUser(db, A, 'sender'); await addUser(db, B, 'carrier', 500);
+  await addUser(db, A, 'sender'); await addUser(db, B, 'carrier');
   const parcel = await addParcel(db); await addJourney(db);
   assert.equal((await as(db, 'authenticated', B, 'select * from user_profiles')).length, 1);
   assert.equal((await as(db, 'authenticated', B, 'select * from parcel_requests')).length, 0);
   assert.equal((await as(db, 'authenticated', A, 'select * from parcel_requests')).length, 1);
   assert.equal((await as(db, 'authenticated', A, 'select * from train_journeys')).length, 0);
   const denied = (role: string, sql: string, p: unknown[] = []) => assert.rejects(as(db, role, B, sql, p), /permission denied/);
-  await denied('authenticated', 'update user_profiles set wallet_balance = 99999');
+  await denied('authenticated', 'update user_profiles set payout_ready = true');
   await denied('authenticated', 'update user_profiles set is_admin = true');
   await denied('authenticated', 'update user_profiles set is_aadhaar_verified = true');
   await denied('authenticated', `update parcel_requests set status = 'DELIVERED'`);
   await denied('authenticated', 'select * from parcel_secrets');
   await denied('authenticated', 'select * from payment_records');
-  await denied('authenticated', 'select accept_parcel($1,$2,$1,0)', [B, parcel]);
-  await denied('authenticated', `select wallet_credit($1,1000,'x',null)`, [B]);
+  for (const table of ['refunds', 'payout_accounts', 'carrier_payouts']) for (const role of ['authenticated', 'anon']) await denied(role, `select * from ${table}`);
+  await denied('authenticated', 'select reserve_parcel($1,$2,$1)', [B, parcel]);
+  await denied('authenticated', 'select queue_refund($1, $2)', [parcel, 'x']);
+  await denied('authenticated', 'select mark_payout_paid($1,$1,$2)', [B, 'x']);
   await denied('anon', 'select * from user_profiles');
   await denied('anon', 'select * from ensure_profile()');
   await as(db, 'authenticated', B, `update user_profiles set first_name='New', role='sender'`);

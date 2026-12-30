@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ApiError, must, operate, userRoute } from '@/lib/server/http';
+import { sendRefunds } from '@/lib/server/refunds';
 import { isCheckoutSignature, settle } from '@/lib/server/razorpay';
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +23,9 @@ export const POST = userRoute(async ({ request, db, user }) => {
   if (payment.order_id !== b.razorpay_order_id || payment.status !== 'captured') {
     throw new ApiError(409, 'The payment has not completed yet. It will update automatically once it does.');
   }
-  return operate(db, 'apply_captured_payment', {
+  const result = await operate(db, 'apply_captured_payment', {
     p_order_id: payment.order_id, p_payment_id: payment.id, p_amount_paise: payment.amount, p_method: payment.method,
   });
+  if (result.refunded) await sendRefunds(db);
+  return result;
 });

@@ -101,7 +101,7 @@ export default function About() {
                 <ShieldCheckIcon className="h-8 w-8 text-blue-600" />
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">Trust & Safety</h3>
-              <p className="text-gray-600">Every user is verified, every parcel is insured, and every transaction is secure.</p>
+              <p className="text-gray-600">Carriers verify their Aadhaar and pay a deposit, and every payment is secure.</p>
             </div>
             <div className="text-center">
               <div className="bg-green-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">

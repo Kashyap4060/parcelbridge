@@ -229,18 +229,18 @@ function DashboardContent() {
                   </svg>
                 </div>
                 <div>
-                  <CardTitle>Wallet</CardTitle>
-                  <CardDescription>Manage your wallet and transactions</CardDescription>
+                  <CardTitle>Payments</CardTitle>
+                  <CardDescription>Payments, refunds and earnings</CardDescription>
                 </div>
               </div>
             </CardHeader>
             <CardContent>
               <Button
-                onClick={() => router.push('/dashboard/wallet')}
+                onClick={() => router.push('/dashboard/payments')}
                 variant="outline"
                 className="w-full"
               >
-                View Wallet
+                View Payments
               </Button>
             </CardContent>
           </Card>

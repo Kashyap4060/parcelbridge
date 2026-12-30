@@ -11,14 +11,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageSpinner } from '@/components/ui/spinner';
 import { useLoad } from '@/hooks/useLoad';
-import { useSimpleAuth } from '@/hooks/useSimpleAuth';
 import { api, messageOf } from '@/lib/api';
 import { day, rupees, shortId } from '@/lib/format';
 import { carriedParcels, type Parcel } from '@/lib/parcels';
-import { CARRIER_SHARE } from '@/lib/rules';
+import { CARRIER_SHARE, REFUND_TIME } from '@/lib/rules';
 
 function Delivery({ parcel, reload }: { parcel: Parcel; reload: () => void }) {
-  const { refreshUser } = useSimpleAuth();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const active = parcel.status === 'ACCEPTED' || parcel.status === 'IN_TRANSIT';
@@ -26,9 +24,8 @@ function Delivery({ parcel, reload }: { parcel: Parcel; reload: () => void }) {
   const act = async (action: 'pickup' | 'deliver' | 'release', done: string, body?: object) => {
     setBusy(true);
     try {
-      const result = await api<{ forfeited?: boolean }>(`/api/parcels/${parcel.id}/${action}`, { method: 'POST', body });
-      toast.success(result.forfeited ? 'Cancelled. Your collateral was not returned because departure is within 24 hours.' : done);
-      await refreshUser();
+      const result = await api<{ deposit_kept?: boolean }>(`/api/parcels/${parcel.id}/${action}`, { method: 'POST', body });
+      toast.success(result.deposit_kept ? 'Cancelled. Your deposit is not returned because departure is within 24 hours.' : done);
       reload();
     } catch (e) {
       toast.error(messageOf(e));
@@ -59,11 +56,11 @@ function Delivery({ parcel, reload }: { parcel: Parcel; reload: () => void }) {
         {parcel.status === 'ACCEPTED' && (
           <div className="flex flex-wrap gap-3">
             <Button disabled={busy} onClick={() => window.confirm('Do you have the parcel, and have you checked what is inside?') && act('pickup', 'Marked as picked up.')}>I have the parcel</Button>
-            <Button variant="outline" className="text-red-600" disabled={busy} onClick={() => window.confirm('Cancel this delivery? Within 24 hours of departure you lose the collateral.') && act('release', 'Cancelled. Your collateral is back in your wallet.')}>Cancel delivery</Button>
+            <Button variant="outline" className="text-red-600" disabled={busy} onClick={() => window.confirm('Cancel this delivery? Within 24 hours of departure your deposit is not returned.') && act('release', `Cancelled. Your deposit is being refunded, usually within ${REFUND_TIME}.`)}>Cancel delivery</Button>
           </div>
         )}
         {parcel.status === 'IN_TRANSIT' && (
-          <form className="flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); act('deliver', 'Delivered. Your earnings are in your wallet.', { code }); }}>
+          <form className="flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); act('deliver', 'Delivered. We will pay your earnings and refund your deposit.', { code }); }}>
             <div className="space-y-1">
               <Label htmlFor={`code-${parcel.id}`}>Delivery code from the receiver</Label>
               <Input id={`code-${parcel.id}`} inputMode="numeric" autoComplete="off" required pattern="\d{6}" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} className="font-mono tracking-widest" />
@@ -71,7 +68,7 @@ function Delivery({ parcel, reload }: { parcel: Parcel; reload: () => void }) {
             <Button type="submit" disabled={busy || code.length !== 6}>Complete delivery</Button>
           </form>
         )}
-        {parcel.status === 'DELIVERED' && parcel.delivered_at && <p className="text-sm text-muted-foreground">Delivered on {day(parcel.delivered_at)}</p>}
+        {parcel.status === 'DELIVERED' && parcel.delivered_at && <p className="text-sm text-muted-foreground">Delivered on {day(parcel.delivered_at)}. <Link href="/dashboard/payments" className="text-blue-600 underline">See your payment</Link></p>}
       </CardContent>
     </Card>
   );

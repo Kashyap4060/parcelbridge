@@ -73,6 +73,10 @@ export function userRoute(handler: (ctx: Context) => Promise<unknown>) {
   };
 }
 
+export function requireAdmin(user: Caller) {
+  if (!user.isAdmin) throw new ApiError(403, 'Admins only.');
+}
+
 export function requireRole(user: Caller, role: 'sender' | 'carrier') {
   if (user.role !== role) throw new ApiError(403, `Switch to your ${role} account to do this.`);
 }
@@ -88,11 +92,12 @@ const MESSAGES: Record<string, [number, string]> = {
   payment_not_found: [404, 'Payment not found.'],
   amount_mismatch: [409, 'The amount paid does not match this order.'],
   not_payable: [409, 'This parcel has already been paid for or closed.'],
-  insufficient_balance: [402, 'Your wallet balance is too low.'],
   not_a_carrier: [403, 'Only carriers can accept parcels.'],
   already_carrying: [409, 'Finish your current delivery before accepting another parcel.'],
-  insufficient_collateral: [402, 'Add money to your wallet to cover the refundable collateral.'],
   parcel_unavailable: [409, 'This parcel is no longer available.'],
+  parcel_reserved: [409, 'Another carrier is accepting this parcel. Try again in 10 minutes.'],
+  being_accepted: [409, 'A carrier is accepting this parcel right now. Try again in 10 minutes.'],
+  payout_closed: [409, 'This payout has already been marked as paid.'],
   own_parcel: [409, 'You cannot carry your own parcel.'],
   journey_mismatch: [409, 'This journey does not cover the parcel route.'],
   wrong_status: [409, 'This parcel cannot be updated right now. Please refresh.'],

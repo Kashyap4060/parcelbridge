@@ -13,7 +13,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Parcel Bridge - Connect Senders with Train Passengers",
-  description: "Secure parcel delivery across India through verified train passengers. Real-time tracking, OTP verification, and wallet payments.",
+  description: "Secure parcel delivery across India through verified train passengers. Real-time tracking, OTP verification, and secure online payments.",
   metadataBase: new URL("https://parcelbridge.in"),
   keywords: ["parcel delivery", "train passengers", "logistics", "India", "secure delivery", "peer-to-peer"],
   authors: [{ name: "Parcel Bridge Team" }],
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: "https://parcelbridge.in",
     title: "Parcel Bridge - Connect Senders with Train Passengers",
-    description: "Secure parcel delivery across India through verified train passengers. Real-time tracking, OTP verification, and wallet payments.",
+    description: "Secure parcel delivery across India through verified train passengers. Real-time tracking, OTP verification, and secure online payments.",
     siteName: "Parcel Bridge",
     images: [
       {

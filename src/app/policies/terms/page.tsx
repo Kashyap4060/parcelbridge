@@ -46,7 +46,7 @@ export default function TermsPolicy() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="bg-white rounded-lg shadow-sm p-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-6">Terms & Conditions</h1>
-          <p className="text-gray-500 mb-8">Last updated: November 2025</p>
+          <p className="text-gray-500 mb-8">Last updated: December 2026</p>
 
           <div className="space-y-8 text-gray-700">
             <section>
@@ -60,9 +60,8 @@ export default function TermsPolicy() {
             <section>
               <h2 className="text-2xl font-bold text-gray-900 mb-4">2. Service Description</h2>
               <p>
-                Parcel Bridge is a technology platform that connects parcel senders with train passengers (carriers) 
-                to facilitate parcel delivery services across India. We act as an intermediary and do not directly 
-                handle or transport parcels.
+                Parcel Bridge sells parcel delivery to senders and is responsible to them for the service. We carry parcels through 
+                  independent train passengers (carriers), who work for us as contractors and are paid by us.
               </p>
             </section>
 
@@ -95,7 +94,9 @@ export default function TermsPolicy() {
               <ul className="list-disc pl-6 space-y-2">
                 <li>All fees are calculated based on parcel weight and distance</li>
                 <li>Payment must be made through the Parcel Bridge platform using Razorpay</li>
-                <li>Fees are non-refundable except in cases of service failure</li>
+                <li>We do not offer a wallet or store money for users</li>
+                <li>Refunds follow our Cancellation & Refunds Policy and go back to the original payment method</li>
+                <li>Carriers pay Parcel Bridge a refundable deposit of ₹300 for each parcel they accept. We refund it after delivery, or if the carrier cancels more than 24 hours before departure. We may keep it if the carrier cancels later than that, does not collect the parcel, or loses it. We pay carriers 70% of the delivery fee after delivery, to the bank account or UPI ID they give us, less any tax we must deduct.</li>
                 <li>GST is applicable on all transactions as per Indian tax laws</li>
               </ul>
             </section>
@@ -103,8 +104,7 @@ export default function TermsPolicy() {
             <section>
               <h2 className="text-2xl font-bold text-gray-900 mb-4">5. Liability and Indemnification</h2>
               <p>
-                Parcel Bridge acts as a platform provider and is not responsible for any loss, damage, or theft of parcels 
-                during transit. Senders are responsible for insuring high-value items. We are not liable for delays caused 
+                Parcels are not insured. If we lose or damage a parcel, contact us within 30 days and we will review your claim. We are not liable for delays caused 
                 by train schedules or circumstances beyond our control.
               </p>
             </section>

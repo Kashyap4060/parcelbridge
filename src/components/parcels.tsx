@@ -51,7 +51,7 @@ export function Parties({ parcelId, who }: { parcelId: string; who: 'Carrier' | 
         <div className="rounded-lg border border-green-300 bg-green-50 p-4 text-green-900">
           <p className="text-sm">Delivery code</p>
           <p className="font-mono text-2xl font-bold tracking-widest">{deliveryCode}</p>
-          <p className="mt-1 text-xs">Give this only to your receiver. They tell it to the carrier after checking the parcel, and that releases the payment.</p>
+          <p className="mt-1 text-xs">Give this only to your receiver. They tell it to the carrier after checking the parcel, and that confirms the delivery.</p>
         </div>
       )}
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">

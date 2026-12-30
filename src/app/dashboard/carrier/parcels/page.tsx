@@ -13,9 +13,9 @@ import { PageSpinner } from '@/components/ui/spinner';
 import { useLoad } from '@/hooks/useLoad';
 import { useSimpleAuth } from '@/hooks/useSimpleAuth';
 import { api, messageOf } from '@/lib/api';
-import { collateral } from '@/lib/carrier';
+import { pay } from '@/lib/checkout';
 import { day, rupees } from '@/lib/format';
-import { CARRIER_SHARE, COLLATERAL } from '@/lib/rules';
+import { CARRIER_SHARE, DEPOSIT } from '@/lib/rules';
 
 interface Available {
   parcel_id: string; journey_id: string; days_apart: number; pickup_station: string; drop_station: string;
@@ -26,18 +26,22 @@ const load = async () => (await api<{ parcels: Available[] }>('/api/parcels/avai
 
 function FindParcels() {
   const router = useRouter();
-  const { user, refreshUser } = useSimpleAuth();
+  const { user } = useSimpleAuth();
   const { data, error, loading, reload } = useLoad(load);
   const [busy, setBusy] = useState<string | null>(null);
-  const ready = !!user?.isAadhaarVerified && collateral(user).canAcceptMore;
+  const ready = !!user?.isAadhaarVerified && user.payoutReady;
 
   const accept = async (p: Available) => {
-    if (!window.confirm(`Carry this parcel on ${day(p.journey_date)}? ${rupees(COLLATERAL)} is held until you deliver. It is not returned if you cancel within 24 hours of departure.`)) return;
+    if (!window.confirm(`Carry this parcel on ${day(p.journey_date)}? You pay a ${rupees(DEPOSIT)} deposit now and get it back after delivery. It is not returned if you cancel within 24 hours of departure, do not turn up, or lose the parcel.`)) return;
     setBusy(p.parcel_id);
     try {
-      await api(`/api/parcels/${p.parcel_id}/accept`, { body: { journeyId: p.journey_id } });
-      toast.success('Accepted. Contact the sender to arrange pickup.');
-      await refreshUser();
+      const outcome = await pay({ purpose: 'deposit', parcelId: p.parcel_id, journeyId: p.journey_id });
+      if (outcome === 'cancelled') return;
+      if (outcome === 'refunded') {
+        toast.error('This parcel is no longer available. Your deposit is being refunded.');
+        return reload();
+      }
+      toast.success(outcome === 'paid' ? 'Accepted. Contact the sender to arrange pickup.' : 'We are confirming your deposit. The parcel will appear here shortly.');
       router.push('/dashboard/carrier/deliveries');
     } catch (e) {
       toast.error(messageOf(e));
@@ -69,7 +73,7 @@ function FindParcels() {
                 <Fact label="Wanted by sender">{day(p.preferred_date)}{p.days_apart > 0 && ` (${p.days_apart} day${p.days_apart > 1 ? 's' : ''} apart)`}</Fact>
               </dl>
               {p.description && <p className="text-sm text-muted-foreground">{p.description}</p>}
-              <Button onClick={() => accept(p)} disabled={!ready || busy !== null}>{busy === p.parcel_id ? 'Accepting...' : 'Accept parcel'}</Button>
+              <Button onClick={() => accept(p)} disabled={!ready || busy !== null}>{busy === p.parcel_id ? 'Please wait...' : `Pay ${rupees(DEPOSIT)} deposit and accept`}</Button>
             </CardContent>
           </Card>
         ))}

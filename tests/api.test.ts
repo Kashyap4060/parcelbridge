@@ -1,9 +1,9 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
-import { freshDb, one, wallet, type Db } from './db';
+import { freshDb, one, type Db } from './db';
 import { startSupabase, SERVICE, ANON } from './fake-supabase';
-import { HOOK, SECRET, bookings, install, sign } from './providers.mjs';
+import { HOOK, SECRET, bookings, install, refunds, sign } from './providers.mjs';
 
 type Handler = (request: NextRequest, segment: { params: Record<string, string> }) => Promise<Response>;
 let db: Db;
@@ -43,7 +43,7 @@ before(async () => {
     load('parcel-requests', 'POST'), load('parcels/available', 'GET'), load('parcels/[id]', 'GET'), load('parcels/[id]/[action]', 'POST'),
     load('journeys/create', 'POST'), load('journeys/[journeyId]', 'GET'), load('pnr/[pnr]', 'GET'), load('payments/orders', 'POST'),
     load('payments/verify', 'POST'), load('payments/webhook', 'POST'), load('aadhaar/generate-otp', 'POST'), load('aadhaar/verify-otp', 'POST'),
-    load('admin/aadhaar', 'GET', 'PATCH'), load('health', 'GET'),
+    load('admin/aadhaar', 'GET', 'PATCH'), load('health', 'GET'), load('payments', 'GET'), load('payout-account', 'GET', 'PUT'), load('admin/payments', 'GET', 'POST'),
   ]);
   await person('sam', 'sender'); await person('cara', 'carrier'); await person('eve', 'carrier');
 });
@@ -88,6 +88,8 @@ test('payments: forged, foreign and incomplete payments are refused', async () =
   assert.equal((await call('POST payments/verify', 'sam', good)).status, 200);
   assert.equal((await one(db, 'select status s from parcel_requests where id=$1', [parcel.id])).s, 'SEARCHING_CARRIER');
   assert.equal((await action(parcel.id, 'cancel', 'sam')).body.refunded, parcel.amount);
+  assert.equal(refunds.get(good.razorpay_payment_id)?.amount, parcel.amount * 100, 'refunded to the original payment');
+  assert.equal((await call('GET payments', 'sam')).body.payments[0].refund, 'refunding');
 });
 
 test('webhook: signed events only, applied once, unknown orders ignored', async () => {
@@ -95,16 +97,25 @@ test('webhook: signed events only, applied once, unknown orders ignored', async 
     const raw = JSON.stringify(event);
     return call('POST payments/webhook', null, raw, {}, { 'x-razorpay-signature': signature ?? sign(raw, HOOK) });
   };
-  const { body: order } = await call('POST payments/orders', 'sam', { purpose: 'wallet_topup', amount: 500 });
-  const event = (name: string, status: string, id = order.orderId) => ({ event: name, payload: { payment: { entity: { id: `pay_${status}_${id}`, order_id: id, status, amount: 50000, currency: 'INR', method: 'upi' } } } });
-  const [start] = await wallet(db, people.sam.id);
+  const { body: parcel } = await call('POST parcel-requests', 'sam', await draft());
+  const { body: order } = await call('POST payments/orders', 'sam', { purpose: 'parcel', parcelId: parcel.id });
+  const event = (name: string, status: string, id = order.orderId) => ({ event: name, payload: { payment: { entity: { id: `pay_${status}_${id}`, order_id: id, status, amount: order.amount, currency: 'INR', method: 'upi' } } } });
+  const status = async () => (await one(db, 'select status s from parcel_requests where id=$1', [parcel.id])).s;
   assert.equal((await hook(event('payment.captured', 'captured'), 'bad')).status, 400);
   assert.equal((await hook(event('payment.failed', 'failed'))).status, 200);
-  assert.equal((await wallet(db, people.sam.id))[0], start);
+  assert.equal(await status(), 'PENDING_PAYMENT');
   assert.equal((await hook(event('payment.authorized', 'authorized'))).status, 200);
   assert.equal((await hook(event('payment.captured', 'authorized'))).status, 200);
-  assert.equal((await call('POST payments/verify', 'sam', checkout(order.orderId))).status, 200);
-  assert.equal((await wallet(db, people.sam.id))[0], start + 500);
+  assert.equal((await call('POST payments/verify', 'sam', checkout(order.orderId))).body.refunded, false);
+  assert.equal(await status(), 'SEARCHING_CARRIER');
+
+  await action(parcel.id, 'cancel', 'sam');
+  const refund = refunds.get(`pay_authorized_${order.orderId}`);
+  const mine = async () => (await call('GET payments', 'sam')).body.payments.find((p: any) => p.parcelId === parcel.id).refund;
+  assert.equal(await mine(), 'refunding');
+  assert.equal((await hook({ event: 'refund.processed', payload: { refund: { entity: { ...refund, status: 'processed' } } } })).status, 200);
+  assert.equal((await hook({ event: 'refund.failed', payload: { refund: { entity: { ...refund, status: 'failed' } } } })).status, 200);
+  assert.equal(await mine(), 'refunded', 'a late event cannot undo a finished refund');
   assert.equal((await hook(event('payment.captured', 'captured', 'order_elsewhere'))).status, 200);
   delete process.env.RAZORPAY_WEBHOOK_SECRET;
   assert.equal((await hook(event('payment.captured', 'captured'))).status, 503);
@@ -127,22 +138,32 @@ test('the whole journey: PNR, verification, accept, pickup, code, payout', async
   assert.equal((await call('POST journeys/create', 'eve', { ...journey, pnr: '5555555555' })).body.verified, false);
 
   const { body: parcel } = await call('POST parcel-requests', 'sam', await draft());
-  assert.equal((await action(parcel.id, 'pay-from-wallet', 'sam')).status, 200);
+  const { body: fee } = await call('POST payments/orders', 'sam', { purpose: 'parcel', parcelId: parcel.id });
+  await call('POST payments/verify', 'sam', checkout(fee.orderId));
   const list = (await call('GET parcels/available', 'cara')).body.parcels;
   const match = list.find((p: any) => p.parcel_id === parcel.id);
   assert.ok(match); assert.ok(!JSON.stringify(list).includes('9876500000'), 'receiver phone must stay private');
 
-  const accept = () => action(parcel.id, 'accept', 'cara', { journeyId: match.journey_id });
-  assert.equal((await accept()).status, 403);
+  const accept = (as = 'cara') => call('POST payments/orders', as, { purpose: 'deposit', parcelId: parcel.id, journeyId: match.journey_id, amount: 1 });
+  assert.equal((await action(parcel.id, 'accept', 'cara', { journeyId: match.journey_id })).status, 404, 'no way to accept without paying');
+  assert.equal((await accept('sam')).status, 403);
+  assert.match((await accept()).body.error, /Aadhaar/);
   const { body: otp } = await call('POST aadhaar/generate-otp', 'cara', { aadhaarNumber: '123456789012' });
   assert.equal((await call('POST aadhaar/verify-otp', 'eve', { requestId: otp.requestId, otp: '123456' })).status, 404);
   assert.equal((await call('POST aadhaar/verify-otp', 'cara', { requestId: otp.requestId, otp: '000000' })).status, 400);
   assert.equal((await call('POST aadhaar/verify-otp', 'cara', { requestId: otp.requestId, otp: '123456' })).status, 200);
-  assert.equal((await accept()).status, 402);
-  await db.query('update user_profiles set wallet_balance = 1000 where id = $1', [people.cara.id]);
-  // Two clicks at once must lock the collateral only once.
-  assert.deepEqual((await Promise.all([accept(), accept()])).map(r => r.status).sort(), [200, 409]);
-  assert.deepEqual(await wallet(db, people.cara.id), [700, 300]);
+  assert.match((await accept()).body.error, /payout details/);
+  const details = { method: 'bank', accountName: 'Cara T', pan: 'abcde1234f', accountNumber: '123456789012', ifsc: 'hdfc0001234' };
+  for (const bad of [{ pan: '123' }, { ifsc: 'X' }, { accountNumber: '12' }, { method: 'upi', upiId: 'nope' }]) assert.equal((await call('PUT payout-account', 'cara', { ...details, ...bad })).status, 400, JSON.stringify(bad));
+  assert.equal((await call('PUT payout-account', 'cara', details)).status, 200);
+  assert.deepEqual((await call('GET payout-account', 'cara')).body.account, { method: 'bank', name: 'Cara T', target: 'HDFC0001234 ••••9012', pan: '••••234F' });
+  assert.equal((await call('GET payout-account', 'eve')).body.account, null);
+  const held = await accept();
+  assert.equal(held.body.amount, 30000);
+  const paidDeposit = checkout(held.body.orderId);
+  // The browser and the webhook may report the same payment at the same moment.
+  assert.deepEqual((await Promise.all([1, 2].map(() => call('POST payments/verify', 'cara', paidDeposit)))).map(r => [r.status, r.body.refunded]), [[200, false], [200, false]]);
+  assert.equal((await accept()).status, 409);
 
   const view = (as: string) => call('GET parcels/[id]', as, undefined, { id: parcel.id });
   const sender = (await view('sam')).body;
@@ -157,8 +178,10 @@ test('the whole journey: PNR, verification, accept, pickup, code, payout', async
   assert.equal((await action(parcel.id, 'pickup', 'cara')).status, 200);
   assert.equal((await action(parcel.id, 'deliver', 'cara', { code: sender.deliveryCode === '000000' ? '111111' : '000000' })).status, 400);
   assert.equal((await action(parcel.id, 'deliver', 'cara', { code: sender.deliveryCode })).status, 200);
-  const [balance, locked] = await wallet(db, people.cara.id);
-  assert.equal(locked, 0); assert.equal(balance, Math.round((1000 + parcel.amount * 0.7) * 100) / 100);
+  assert.equal(refunds.get(paidDeposit.razorpay_payment_id)?.amount, 30000, 'deposit refunded');
+  const money = (await call('GET payments', 'cara')).body;
+  assert.equal(money.payments[0].refund, 'refunding');
+  assert.deepEqual(money.earnings.map((e: any) => [e.amount, e.paid]), [[Math.round(parcel.amount * 70) / 100, false]]);
 });
 
 test('admin routes are for admins', async () => {
@@ -167,12 +190,38 @@ test('admin routes are for admins', async () => {
   assert.equal((await call('GET admin/aadhaar', 'sam')).body.users.length, 3);
   assert.equal((await call('PATCH admin/aadhaar', 'sam', { userId: people.eve.id, verified: true })).status, 200);
   assert.equal((await one(db, 'select is_aadhaar_verified v from user_profiles where id=$1', [people.eve.id])).v, true);
+
+  assert.equal((await call('GET admin/payments', 'cara')).status, 403);
+  assert.equal((await call('POST admin/payments', 'cara', { action: 'retry-refunds' })).status, 403);
+  const [due] = (await call('GET admin/payments', 'sam')).body.payouts;
+  assert.equal(due.account.account_number, '123456789012');
+  assert.equal((await call('POST admin/payments', 'sam', { action: 'paid', payoutId: due.id, reference: '' })).status, 400);
+  assert.equal((await call('POST admin/payments', 'sam', { action: 'paid', payoutId: due.id, reference: 'UTR12345' })).status, 200);
+  assert.equal((await call('POST admin/payments', 'sam', { action: 'paid', payoutId: due.id, reference: 'UTR12345' })).status, 409);
+  const [earning] = (await call('GET payments', 'cara')).body.earnings;
+  assert.deepEqual([earning.paid, earning.reference], [true, 'UTR12345']);
+});
+
+test('a refund Razorpay refuses is kept, shown to admins and sent once later', async () => {
+  const { body: parcel } = await call('POST parcel-requests', 'sam', await draft());
+  const { body: order } = await call('POST payments/orders', 'sam', { purpose: 'parcel', parcelId: parcel.id });
+  const done = checkout(order.orderId); await call('POST payments/verify', 'sam', done);
+  (globalThis as any).__refundsDown = true;
+  assert.equal((await action(parcel.id, 'cancel', 'sam')).status, 200);
+  assert.equal(refunds.has(done.razorpay_payment_id), false);
+  assert.equal((await call('GET admin/payments', 'sam')).body.refunds.length, 1);
+  (globalThis as any).__refundsDown = false;
+  // Pretend an earlier try reached Razorpay but we never heard back.
+  refunds.set(done.razorpay_payment_id, { id: 'rfnd_early', payment_id: done.razorpay_payment_id, amount: order.amount, status: 'processed' });
+  assert.equal((await call('POST admin/payments', 'sam', { action: 'retry-refunds' })).body.sent, 1);
+  assert.equal((await call('GET admin/payments', 'sam')).body.refunds.length, 0);
+  assert.equal(refunds.get(done.razorpay_payment_id)?.id, 'rfnd_early');
 });
 
 test('missing provider keys give a clear 503, not a crash', async () => {
   const { RAZORPAY_KEY_SECRET, RAPIDAPI_KEY } = process.env;
   delete process.env.RAZORPAY_KEY_SECRET; delete process.env.RAPIDAPI_KEY;
-  assert.equal((await call('POST payments/orders', 'sam', { purpose: 'wallet_topup', amount: 500 })).status, 503);
+  assert.equal((await call('POST payments/orders', 'sam', { purpose: 'parcel', parcelId: people.sam.id })).status, 503);
   assert.equal((await call('GET pnr/[pnr]', 'cara', undefined, { pnr: '1234567890' })).status, 503);
   const health = await call('GET health', null);
   assert.equal(health.status, 200); assert.equal(health.body.payments, false); assert.equal(health.body.database, true);

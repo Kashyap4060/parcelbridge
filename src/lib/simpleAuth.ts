@@ -13,8 +13,8 @@ export interface UserProfile {
   isAdmin: boolean;
   isEmailVerified: boolean;
   isAadhaarVerified: boolean;
-  walletBalance: number;
-  lockedAmount: number;
+  /** Has told us where to send earnings. */
+  payoutReady: boolean;
   dateOfBirth: string;
   address: string;
   createdAt: string;
@@ -67,7 +67,7 @@ export async function loadProfile(): Promise<UserProfile> {
     id: data.id, email: data.email ?? '', phone: data.phone_number ?? '',
     firstName: data.first_name, lastName: data.last_name, role: data.role ?? undefined,
     isAdmin: data.is_admin, isEmailVerified: data.is_email_verified, isAadhaarVerified: data.is_aadhaar_verified,
-    walletBalance: Number(data.wallet_balance), lockedAmount: Number(data.locked_amount),
+    payoutReady: data.payout_ready,
     dateOfBirth: data.date_of_birth ?? '', address: data.address ?? '', createdAt: data.created_at,
   };
 }

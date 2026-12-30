@@ -10,24 +10,22 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PageSpinner } from '@/components/ui/spinner';
 import { useLoad } from '@/hooks/useLoad';
-import { useSimpleAuth } from '@/hooks/useSimpleAuth';
 import { api, messageOf } from '@/lib/api';
 import { day, rupees, shortId } from '@/lib/format';
 import { sentParcels, type Parcel } from '@/lib/parcels';
+import { REFUND_TIME } from '@/lib/rules';
 
 function Request({ parcel, reload }: { parcel: Parcel; reload: () => void }) {
-  const { refreshUser } = useSimpleAuth();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const unpaid = parcel.status === 'PENDING_PAYMENT';
 
   const cancel = async () => {
-    if (!window.confirm(unpaid ? 'Delete this request?' : `Cancel this parcel? ${rupees(parcel.estimated_fare)} goes back to your wallet.`)) return;
+    if (!window.confirm(unpaid ? 'Delete this request?' : `Cancel this parcel? ${rupees(parcel.estimated_fare)} goes back to your original payment method.`)) return;
     setBusy(true);
     try {
       await api(`/api/parcels/${parcel.id}/cancel`, { method: 'POST' });
-      toast.success(unpaid ? 'Request deleted.' : 'Cancelled. The fee is back in your wallet.');
-      await refreshUser();
+      toast.success(unpaid ? 'Request deleted.' : `Cancelled. Your refund usually arrives within ${REFUND_TIME}.`);
       reload();
     } catch (error) {
       toast.error(messageOf(error));
