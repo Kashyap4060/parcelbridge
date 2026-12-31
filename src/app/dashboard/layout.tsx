@@ -41,6 +41,7 @@ const navigation: SidebarNavItem[] = [
   { title: 'Payments', href: '/dashboard/payments', icon: CreditCardIcon },
   { title: 'Profile', href: '/dashboard/profile', icon: UserCircleIcon },
   { title: 'Payouts', href: '/dashboard/admin/payments', icon: CreditCardIcon, adminOnly: true },
+  { title: 'Messages', href: '/dashboard/admin/messages', icon: PaperAirplaneIcon, adminOnly: true },
   { title: 'Verifications', href: '/dashboard/admin/aadhaar-verifications', icon: UserCircleIcon, adminOnly: true },
 ];
 

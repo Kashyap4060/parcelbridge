@@ -43,7 +43,7 @@ before(async () => {
     load('parcel-requests', 'POST'), load('parcels/available', 'GET'), load('parcels/[id]', 'GET'), load('parcels/[id]/[action]', 'POST'),
     load('journeys/create', 'POST'), load('journeys/[journeyId]', 'GET'), load('pnr/[pnr]', 'GET'), load('payments/orders', 'POST'),
     load('payments/verify', 'POST'), load('payments/webhook', 'POST'), load('aadhaar/generate-otp', 'POST'), load('aadhaar/verify-otp', 'POST'),
-    load('admin/aadhaar', 'GET', 'PATCH'), load('health', 'GET'), load('payments', 'GET'), load('payout-account', 'GET', 'PUT'), load('admin/payments', 'GET', 'POST'),
+    load('admin/aadhaar', 'GET', 'PATCH'), load('health', 'GET'), load('payments', 'GET'), load('payout-account', 'GET', 'PUT'), load('admin/payments', 'GET', 'POST'), load('contact', 'POST'), load('admin/messages', 'GET', 'PATCH'),
   ]);
   await person('sam', 'sender'); await person('cara', 'carrier'); await person('eve', 'carrier');
 });
@@ -55,7 +55,7 @@ const action = (id: string, name: string, as: string, body: unknown = {}) => cal
 const checkout = (order: string, status = 'captured') => ({ razorpay_order_id: order, razorpay_payment_id: `pay_${status}_${order}`, razorpay_signature: sign(`${order}|pay_${status}_${order}`, SECRET) });
 
 test('every user route refuses callers without a valid token', async () => {
-  for (const route of Object.keys(routes).filter(r => !/webhook|health/.test(r))) {
+  for (const route of Object.keys(routes).filter(r => !/webhook|health|POST contact/.test(r))) {
     assert.equal((await call(route, null, route.startsWith('GET') ? undefined : {})).status, 401, route);
     assert.equal((await call(route, 'made.up.token', route.startsWith('GET') ? undefined : {})).status, 401, route);
     assert.equal((await call(route, ANON, route.startsWith('GET') ? undefined : {})).status, 401, `${route} with the anon key`);
@@ -216,6 +216,25 @@ test('a refund Razorpay refuses is kept, shown to admins and sent once later', a
   assert.equal((await call('POST admin/payments', 'sam', { action: 'retry-refunds' })).body.sent, 1);
   assert.equal((await call('GET admin/payments', 'sam')).body.refunds.length, 0);
   assert.equal(refunds.get(done.razorpay_payment_id)?.id, 'rfnd_early');
+});
+
+test('contact messages are checked, limited and readable only by admins', async () => {
+  const good = { name: ' Asha ', email: ' Asha@X.test ', subject: 'Complaint', message: 'Where is <b>my</b> parcel?' };
+  const send = (body: object) => call('POST contact', null, body);
+  for (const bad of [{ name: ' ' }, { email: 'nope' }, { subject: 'Spam' }, { message: '' }, { message: 'x'.repeat(3001) }]) assert.equal((await send({ ...good, ...bad })).status, 400, JSON.stringify(bad).slice(0, 40));
+  assert.equal((await send({ ...good, website: 'http://spam' })).status, 200);
+  assert.equal((await one(db, 'select count(*)::int n from contact_messages')).n, 0, 'bots are ignored');
+  for (let i = 0; i < 10; i++) assert.equal((await send(good)).status, 200);
+  assert.equal((await send(good)).status, 429);
+
+  await db.query('update user_profiles set is_admin = (id = $1)', [people.sam.id]);
+  assert.equal((await call('GET admin/messages', 'cara')).status, 403);
+  const { messages } = (await call('GET admin/messages', 'sam')).body;
+  assert.equal(messages.length, 10);
+  assert.deepEqual([messages[0].name, messages[0].email, messages[0].message, 'sender_hash' in messages[0]], ['Asha', 'asha@x.test', good.message, false]);
+  assert.equal((await call('PATCH admin/messages', 'cara', { id: messages[0].id, handled: true })).status, 403);
+  assert.equal((await call('PATCH admin/messages', 'sam', { id: messages[0].id, handled: true })).status, 200);
+  assert.equal((await one(db, 'select count(handled_at)::int n from contact_messages')).n, 1);
 });
 
 test('missing provider keys give a clear 503, not a crash', async () => {

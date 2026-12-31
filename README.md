@@ -31,6 +31,7 @@ Make yourself an admin in the SQL editor: `update user_profiles set is_admin = t
 
 - The browser signs in with Supabase and can read only its own rows (row security).
 - Money, status changes and other people's details go through `src/app/api`. `userRoute` checks the access token; user ids are never taken from the request.
+- Contact form messages are kept in `contact_messages` and read on `/dashboard/admin/messages`.
 - There is no wallet. Payouts, refunds that Razorpay refused, and deliveries that went wrong are handled on `/dashboard/admin/payments`. Refunds need enough balance in the Razorpay account.
 - Each money operation is one database function in the migration, so it either happens completely or not at all, and only once.
 

@@ -42,8 +42,9 @@ test('row security: own rows only, no self-crediting, no service functions', asy
   await denied('authenticated', `update parcel_requests set status = 'DELIVERED'`);
   await denied('authenticated', 'select * from parcel_secrets');
   await denied('authenticated', 'select * from payment_records');
-  for (const table of ['refunds', 'payout_accounts', 'carrier_payouts']) for (const role of ['authenticated', 'anon']) await denied(role, `select * from ${table}`);
+  for (const table of ['refunds', 'payout_accounts', 'carrier_payouts', 'contact_messages']) for (const role of ['authenticated', 'anon']) await denied(role, `select * from ${table}`);
   await denied('authenticated', 'select reserve_parcel($1,$2,$1)', [B, parcel]);
+  for (const role of ['authenticated', 'anon']) await denied(role, `select save_contact_message('a','b','c','d','e')`);
   await denied('authenticated', 'select queue_refund($1, $2)', [parcel, 'x']);
   await denied('authenticated', 'select mark_payout_paid($1,$1,$2)', [B, 'x']);
   await denied('anon', 'select * from user_profiles');

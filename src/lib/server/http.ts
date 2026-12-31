@@ -103,6 +103,7 @@ const MESSAGES: Record<string, [number, string]> = {
   wrong_status: [409, 'This parcel cannot be updated right now. Please refresh.'],
   wrong_otp: [400, 'That delivery code is not correct.'],
   otp_locked: [429, 'Too many wrong codes. Try again in 15 minutes.'],
+  too_many_messages: [429, 'Too many messages just now. Please try again in an hour.'],
   not_cancellable: [409, 'A carrier already has this parcel, so it cannot be cancelled.'],
 };
 

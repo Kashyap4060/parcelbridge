@@ -41,6 +41,7 @@ export default function Privacy() {
                 <ul className="list-disc list-inside space-y-2 ml-4">
                   <li><strong>Personal Information:</strong> Name, email address, phone number, and profile information</li>
                   <li><strong>Google Sign-In:</strong> If you continue with Google, we receive your name, email address and profile picture. We use them only to create your account and sign you in</li>
+                  <li><strong>Contact Form:</strong> Your name, email address and message, and a scrambled form of your network address that we use to block spam</li>
                   <li><strong>Location Data:</strong> Pick-up and delivery addresses, current location (with your permission)</li>
                   <li><strong>Payment Information:</strong> Payment methods, transaction history, and billing information</li>
                   <li><strong>Communication Data:</strong> Messages, ratings, and reviews within the platform</li>
