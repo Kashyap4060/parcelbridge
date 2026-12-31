@@ -4,9 +4,10 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSimpleAuth } from '@/hooks/useSimpleAuth';
-import { resendConfirmation } from '@/lib/simpleAuth';
+import { isSetUp, resendConfirmation } from '@/lib/simpleAuth';
 import { normalizePhone } from '@/lib/validation';
 import { AuthPage, Field, Notice } from '@/components/auth/AuthForm';
+import { GoogleButton } from '@/components/auth/GoogleButton';
 import { Button } from '@/components/ui/button';
 
 const empty = { firstName: '', lastName: '', email: '', phone: '', password: '', confirmPassword: '' };
@@ -22,8 +23,8 @@ export default function SignupPage() {
   const [resendNote, setResendNote] = useState('');
 
   useEffect(() => {
-    if (isAuthenticated) router.replace(user?.role ? '/dashboard' : '/auth/select-role');
-  }, [isAuthenticated, user?.role, router]);
+    if (isAuthenticated) router.replace(isSetUp(user) ? '/dashboard' : '/auth/select-role');
+  }, [isAuthenticated, user, router]);
 
   const change = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -68,6 +69,7 @@ export default function SignupPage() {
   );
   return (
     <AuthPage title="Create your account" subtitle={<>Or <Link href="/auth/login" className="font-medium text-blue-600 hover:underline">sign in to your existing account</Link></>}>
+      <GoogleButton />
       <form className="space-y-5" onSubmit={submit}>
         <div className="grid grid-cols-2 gap-4">
           {field('firstName', 'First name', { autoComplete: 'given-name' })}

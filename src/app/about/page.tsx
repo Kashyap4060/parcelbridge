@@ -44,7 +44,7 @@ export default function About() {
             <div className="bg-white rounded-lg p-8 shadow-sm">
               <h2 className="text-3xl font-bold text-gray-900 mb-6">Our Mission</h2>
               <p className="text-gray-700 leading-relaxed">
-                To democratize logistics in India by leveraging the world's largest railway network. 
+                To democratize logistics in India by leveraging India's railway network. 
                 We believe that every train journey can contribute to efficient parcel delivery, 
                 creating opportunities for travelers while providing affordable shipping solutions for everyone.
               </p>
@@ -123,44 +123,6 @@ export default function About() {
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">Sustainability</h3>
               <p className="text-gray-600">Reducing carbon footprint by utilizing existing transportation networks.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Team Section */}
-      <div className="bg-white py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Our Team</h2>
-            <p className="text-xl text-gray-600">
-              Passionate individuals working to transform logistics in India
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="text-center">
-              <div className="w-32 h-32 bg-gray-200 rounded-full mx-auto mb-4 flex items-center justify-center">
-                <span className="text-2xl font-bold text-gray-600">👨‍💼</span>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900">Rajesh Kumar</h3>
-              <p className="text-blue-600 mb-2">Founder & CEO</p>
-              <p className="text-gray-600 text-sm">10+ years in logistics and technology</p>
-            </div>
-            <div className="text-center">
-              <div className="w-32 h-32 bg-gray-200 rounded-full mx-auto mb-4 flex items-center justify-center">
-                <span className="text-2xl font-bold text-gray-600">👩‍💻</span>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900">Priya Sharma</h3>
-              <p className="text-blue-600 mb-2">CTO</p>
-              <p className="text-gray-600 text-sm">Former tech lead at major e-commerce platform</p>
-            </div>
-            <div className="text-center">
-              <div className="w-32 h-32 bg-gray-200 rounded-full mx-auto mb-4 flex items-center justify-center">
-                <span className="text-2xl font-bold text-gray-600">👨‍🎓</span>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900">Amit Patel</h3>
-              <p className="text-blue-600 mb-2">Head of Operations</p>
-              <p className="text-gray-600 text-sm">Expert in railway systems and logistics</p>
             </div>
           </div>
         </div>

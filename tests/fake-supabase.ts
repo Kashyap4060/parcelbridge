@@ -15,7 +15,7 @@ const ident = (s: string) => {
   return `"${s}"`;
 };
 
-export async function startSupabase(db: Db, options: { port?: number; confirmEmail?: boolean } = {}) {
+export async function startSupabase(db: Db, options: { port?: number; confirmEmail?: boolean; google?: boolean } = {}) {
   const accounts = new Map<string, Account>();
   const mail: { to: string; type: string; link: string }[] = [];
   const user = (a: Account) => ({
@@ -41,6 +41,18 @@ export async function startSupabase(db: Db, options: { port?: number; confirmEma
       if (a.confirmed) return [200, session(a)];
       send(a, 'signup');
       return [200, user(a)];
+    }
+    if (path === 'settings') return [200, { external: { email: true, google: !!options.google } }];
+    if (path === 'authorize') {
+      // Google's page is skipped: everyone is Gita, who has a confirmed address and one full name.
+      const email = 'gita@x.test';
+      if (!accounts.has(email)) {
+        const a: Account = { id: randomUUID(), email, password: randomUUID(), confirmed: true, meta: { full_name: 'Gita Rao Test' } };
+        accounts.set(email, a);
+        await db.query('insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values ($1,$2,$3,now())', [a.id, a.email, JSON.stringify(a.meta)]);
+      }
+      const s = session(accounts.get(email)!);
+      return [303, null, { location: `${redirect}#${new URLSearchParams({ access_token: s.access_token, refresh_token: s.refresh_token, expires_in: '3600', expires_at: String(s.expires_at), token_type: 'bearer' })}` }];
     }
     if (path === 'token') {
       const a = url.searchParams.get('grant_type') === 'password' ? accounts.get(body.email) : find(body.refresh_token);

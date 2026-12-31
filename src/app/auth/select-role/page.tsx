@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSimpleAuth } from '@/hooks/useSimpleAuth';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import { AuthPage, Notice } from '@/components/auth/AuthForm';
+import { recallDestination } from '@/lib/authRedirect';
+import { normalizePhone } from '@/lib/validation';
+import { AuthPage, Field, Notice } from '@/components/auth/AuthForm';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -16,22 +18,34 @@ const roles: { value: Role; title: string; text: string }[] = [
 
 function SelectRole() {
   const router = useRouter();
-  const { user, updateUserRole } = useSimpleAuth();
+  const { user, session, updateProfile } = useSimpleAuth();
+  // Google gives one full name and no phone number. Email sign-ups already filled these in.
+  const [askDetails] = useState(!user?.phone || !user.firstName);
+  const [given = '', ...family] = String(session?.user.user_metadata?.full_name ?? '').trim().split(/\s+/);
+  const [firstName, setFirstName] = useState(user?.firstName || given);
+  const [lastName, setLastName] = useState(user?.lastName || family.join(' '));
+  const [phone, setPhone] = useState(user?.phone ?? '');
   const [role, setRole] = useState<Role | undefined>(user?.role);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const save = async () => {
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
     if (!role) return;
+    const phone_number = normalizePhone(phone);
+    if (askDetails && !firstName.trim()) return setError('Enter your first name.');
+    if (askDetails && !phone_number) return setError('Enter a valid 10-digit mobile number.');
     setBusy(true);
-    const result = await updateUserRole(role);
-    if (!result.error) return router.replace('/dashboard');
+    setError('');
+    const result = await updateProfile({ role, ...(askDetails && { first_name: firstName.trim(), last_name: lastName.trim(), phone_number: phone_number! }) });
+    if (!result.error) return router.replace(recallDestination() ?? '/dashboard');
     setError(result.error);
     setBusy(false);
   };
 
   return (
     <AuthPage title="How will you use Parcel Bridge?" subtitle="You can switch at any time from your profile.">
+      <form className="space-y-6" onSubmit={save}>
       <fieldset className="space-y-4">
         <legend className="sr-only">Role</legend>
         {roles.map(r => (
@@ -41,8 +55,18 @@ function SelectRole() {
           </label>
         ))}
       </fieldset>
+      {askDetails && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="First name" name="firstName" autoComplete="given-name" required value={firstName} onChange={e => setFirstName(e.target.value)} />
+            <Field label="Last name" name="lastName" autoComplete="family-name" value={lastName} onChange={e => setLastName(e.target.value)} />
+          </div>
+          <Field label="Mobile number" name="phone" type="tel" autoComplete="tel" required hint="Shared only with the person carrying or sending your parcel" value={phone} onChange={e => setPhone(e.target.value)} />
+        </div>
+      )}
       {error && <Notice>{error}</Notice>}
-      <Button onClick={save} disabled={!role || busy} className="w-full" size="lg">{busy ? 'Saving...' : 'Continue'}</Button>
+      <Button type="submit" disabled={!role || busy} className="w-full" size="lg">{busy ? 'Saving...' : 'Continue'}</Button>
+      </form>
     </AuthPage>
   );
 }

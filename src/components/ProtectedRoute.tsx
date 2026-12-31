@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSimpleAuth } from '@/hooks/useSimpleAuth';
 import { loginUrl } from '@/lib/authRedirect';
+import { isSetUp } from '@/lib/simpleAuth';
 import RoleMismatchHandler from '@/components/auth/RoleMismatchHandler';
 import { Button } from '@/components/ui/button';
 import { PageSpinner } from '@/components/ui/spinner';
@@ -14,15 +15,16 @@ export default function ProtectedRoute({ children, requireRole }: { children: Re
   const pathname = usePathname();
   const { user, session, loading, profileError, refreshUser, signOut } = useSimpleAuth();
   const wasSignedIn = useRef(false);
-  const missingRole = !!user && !!requireRole && !user.role;
+  // New Google accounts still have to choose a role and give a phone number.
+  const unfinished = !!user && !isSetUp(user) && pathname !== '/auth/select-role';
 
   useEffect(() => {
     if (session) wasSignedIn.current = true;
     if (loading) return;
     // After signing out on purpose the page goes home; do not remember where they were.
     if (!session) router.replace(wasSignedIn.current ? '/auth/login' : loginUrl(pathname + window.location.search));
-    else if (missingRole) router.replace('/auth/select-role');
-  }, [loading, session, missingRole, pathname, router]);
+    else if (unfinished) router.replace('/auth/select-role');
+  }, [loading, session, unfinished, pathname, router]);
 
   if (session && !user && profileError) {
     return (
@@ -37,7 +39,7 @@ export default function ProtectedRoute({ children, requireRole }: { children: Re
       </div>
     );
   }
-  if (loading || !session || !user || missingRole) return <PageSpinner label="Checking your account..." />;
+  if (loading || !session || !user || unfinished) return <PageSpinner label="Checking your account..." />;
   if (requireRole && user.role !== requireRole) return <RoleMismatchHandler currentRole={user.role!} requiredRole={requireRole} />;
   return <>{children}</>;
 }

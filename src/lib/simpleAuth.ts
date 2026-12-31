@@ -1,6 +1,7 @@
-/** Email and password authentication on Supabase. */
+/** Sign-in with email and password, or Google, on Supabase. */
 import type { AuthError, Session } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from './supabase';
+import { rememberDestination } from './authRedirect';
 import { normalizePhone } from './validation';
 
 export interface UserProfile {
@@ -19,6 +20,9 @@ export interface UserProfile {
   address: string;
   createdAt: string;
 }
+
+/** False for new Google accounts, which arrive without a role or phone number. */
+export const isSetUp = (user: UserProfile | null | undefined) => !!user?.role && !!user.phone;
 
 export interface SignupData {
   email: string;
@@ -94,6 +98,23 @@ export async function signIn(email: string, password: string): Promise<AuthRespo
   const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail(email), password });
   if (error) return { error: authMessage(error), emailNotConfirmed: error.code === 'email_not_confirmed' };
   return { session: data.session, user: await loadProfile() };
+}
+
+let google: Promise<boolean> | undefined;
+/** Asks Supabase whether Google sign-in is turned on, once per visit. */
+export function googleEnabled(): Promise<boolean> {
+  return google ??= !isSupabaseConfigured ? Promise.resolve(false) : fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
+    headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! },
+  }).then(async r => r.ok && (await r.json()).external?.google === true).catch(() => false);
+}
+
+/** Leaves for Google, which returns to /auth/callback. */
+export async function signInWithGoogle(): Promise<{ error?: string }> {
+  rememberDestination(window.location.search);
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google', options: { redirectTo: `${window.location.origin}/auth/callback`, queryParams: { prompt: 'select_account' } },
+  });
+  return error ? { error: authMessage(error) } : {};
 }
 
 export async function resendConfirmation(email: string): Promise<{ error?: string }> {

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { EnvelopeIcon, PhoneIcon, MapPinIcon } from '@heroicons/react/24/outline'
+import { EnvelopeIcon, MapPinIcon } from '@heroicons/react/24/outline'
 
 export default function Contact() {
   return (
@@ -46,14 +46,6 @@ export default function Contact() {
                   <h3 className="font-semibold text-gray-900">Email</h3>
                   <p className="text-gray-500">support@parcelbridge.in</p>
                   <p className="text-gray-500">business@parcelbridge.in</p>
-                </div>
-              </div>
-              <div className="flex items-start space-x-4">
-                <PhoneIcon className="h-6 w-6 text-blue-600 mt-1" />
-                <div>
-                  <h3 className="font-semibold text-gray-900">Phone</h3>
-                  <p className="text-gray-500">+91-1800-123-4567 (Toll Free)</p>
-                  <p className="text-gray-500">Available 24/7</p>
                 </div>
               </div>
               <div className="flex items-start space-x-4">

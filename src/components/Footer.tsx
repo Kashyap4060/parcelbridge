@@ -93,11 +93,6 @@ export function Footer() {
                 </a>
               </li>
               <li>
-                <a href="tel:+919876543210" className="hover:text-white transition">
-                  +91-9876543210
-                </a>
-              </li>
-              <li>
                 <Link href="/careers" className="hover:text-white transition">
                   Careers
                 </Link>

@@ -4,7 +4,7 @@ import { freshDb } from './db';
 import { startSupabase } from './fake-supabase';
 
 const db = await freshDb();
-const { url, mail } = await startSupabase(db, { port: 54399, confirmEmail: true });
+const { url, mail } = await startSupabase(db, { port: 54399, confirmEmail: true, google: true });
 let shown = 0;
 setInterval(() => { for (; shown < mail.length; shown++) console.log('MAIL', JSON.stringify(mail[shown])); }, 100);
 setInterval(() => undefined, 1 << 30);

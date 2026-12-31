@@ -136,7 +136,6 @@ export default function Terms() {
                 <p>For questions about these Terms & Conditions, contact us at:</p>
                 <div className="mt-4">
                   <p><strong>Email:</strong> legal@parcelbridge.in</p>
-                  <p><strong>Phone:</strong> +91-1800-123-4567</p>
                   <p><strong>Address:</strong> Parcel Bridge Technologies Pvt. Ltd., Koramangala, Bangalore, Karnataka 560034, India</p>
                 </div>
               </div>

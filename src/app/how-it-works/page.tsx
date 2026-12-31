@@ -84,7 +84,7 @@ export default function HowItWorks() {
               <div className="bg-purple-600 text-white rounded-full w-8 h-8 flex items-center justify-center mx-auto mb-4 text-sm font-bold">3</div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">Secure Delivery</h3>
               <p className="text-gray-600">
-                Track your parcel in real-time with OTP-based secure handover. The carrier is paid only after delivery
+                Your receiver gives the carrier a one-time code to confirm delivery. The carrier is paid only after that
               </p>
             </div>
           </div>
@@ -151,13 +151,13 @@ export default function HowItWorks() {
             <div className="text-center">
               <ShieldCheckIcon className="w-12 h-12 text-blue-400 mx-auto mb-4" />
               <h3 className="text-lg font-semibold mb-2">Identity Verification</h3>
-              <p className="text-gray-300 text-sm">Aadhaar-based verification for all users</p>
+              <p className="text-gray-300 text-sm">Carriers verify their Aadhaar before accepting parcels</p>
             </div>
             
             <div className="text-center">
               <CheckCircleIcon className="w-12 h-12 text-green-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">OTP Handover</h3>
-              <p className="text-gray-300 text-sm">Secure pickup and delivery with OTP verification</p>
+              <h3 className="text-lg font-semibold mb-2">Delivery Code</h3>
+              <p className="text-gray-300 text-sm">A one-time code from your receiver confirms the delivery</p>
             </div>
             
             <div className="text-center">
@@ -168,8 +168,8 @@ export default function HowItWorks() {
             
             <div className="text-center">
               <ChatBubbleBottomCenterIcon className="w-12 h-12 text-purple-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">24/7 Support</h3>
-              <p className="text-gray-300 text-sm">Round-the-clock customer support</p>
+              <h3 className="text-lg font-semibold mb-2">Support</h3>
+              <p className="text-gray-300 text-sm">Contact us if something goes wrong</p>
             </div>
           </div>
         </div>
@@ -180,7 +180,7 @@ export default function HowItWorks() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-4xl font-bold text-white mb-4">Ready to Get Started?</h2>
           <p className="text-xl text-blue-100 mb-8">
-            Join thousands of users already saving money on parcel deliveries
+            Create an account and see your price before you pay
           </p>
           <div className="space-x-4">
             <Link 

@@ -63,7 +63,7 @@ export default function ShippingPolicy() {
                 <li>All parcels must be properly packed and labeled before handover to the carrier</li>
                 <li>Senders are responsible for accurate weight and dimension information</li>
                 <li>Carriers must handle parcels with care and ensure safe delivery</li>
-                <li>Real-time tracking is available for all shipments</li>
+                <li>Senders can see when a parcel is accepted, picked up and delivered</li>
               </ul>
             </section>
 
@@ -98,8 +98,7 @@ export default function ShippingPolicy() {
             <section>
               <h2 className="text-2xl font-bold text-gray-900 mb-4">6. Tracking</h2>
               <p>
-                All parcels can be tracked in real-time using the tracking ID provided at the time of shipment creation. 
-                Tracking information includes pickup confirmation, transit status, and delivery confirmation.
+                Your account shows when each parcel is accepted by a carrier, picked up and delivered. We do not track its live location.
               </p>
             </section>
 

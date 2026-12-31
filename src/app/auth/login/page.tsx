@@ -4,9 +4,10 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSimpleAuth } from '@/hooks/useSimpleAuth';
-import { resendConfirmation } from '@/lib/simpleAuth';
+import { isSetUp, resendConfirmation } from '@/lib/simpleAuth';
 import { destinationAfterLogin } from '@/lib/authRedirect';
 import { AuthPage, Field, Notice } from '@/components/auth/AuthForm';
+import { GoogleButton } from '@/components/auth/GoogleButton';
 import { Button } from '@/components/ui/button';
 
 export default function LoginPage() {
@@ -21,8 +22,8 @@ export default function LoginPage() {
 
   // Covers both a fresh sign-in and opening this page while already signed in.
   useEffect(() => {
-    if (isAuthenticated) router.replace(destinationAfterLogin(window.location.search, !!user?.role));
-  }, [isAuthenticated, user?.role, router]);
+    if (isAuthenticated) router.replace(destinationAfterLogin(window.location.search, isSetUp(user)));
+  }, [isAuthenticated, user, router]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -45,6 +46,7 @@ export default function LoginPage() {
 
   return (
     <AuthPage title="Sign in to your account" subtitle={<>Or <Link href="/auth/signup" className="font-medium text-blue-600 hover:underline">create a new account</Link></>}>
+      <GoogleButton />
       <form className="space-y-5" onSubmit={submit}>
         <Field label="Email address" name="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
         <Field label="Password" name="password" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />

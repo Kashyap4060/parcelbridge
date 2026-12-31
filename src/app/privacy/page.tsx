@@ -29,7 +29,7 @@ export default function Privacy() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="bg-white rounded-lg shadow-sm p-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-6">Privacy Policy</h1>
-          <p className="text-gray-500 mb-8">Last updated: January 2025</p>
+          <p className="text-gray-500 mb-8">Last updated: December 2026</p>
 
           <div className="space-y-8">
             <section>
@@ -40,6 +40,7 @@ export default function Privacy() {
                 </p>
                 <ul className="list-disc list-inside space-y-2 ml-4">
                   <li><strong>Personal Information:</strong> Name, email address, phone number, and profile information</li>
+                  <li><strong>Google Sign-In:</strong> If you continue with Google, we receive your name, email address and profile picture. We use them only to create your account and sign you in</li>
                   <li><strong>Location Data:</strong> Pick-up and delivery addresses, current location (with your permission)</li>
                   <li><strong>Payment Information:</strong> Payment methods, transaction history, and billing information</li>
                   <li><strong>Communication Data:</strong> Messages, ratings, and reviews within the platform</li>
@@ -107,7 +108,6 @@ export default function Privacy() {
                 </p>
                 <div className="mt-4">
                   <p><strong>Email:</strong> privacy@parcelbridge.in</p>
-                  <p><strong>Phone:</strong> +91-1800-123-4567</p>
                   <p><strong>Address:</strong> Parcel Bridge Technologies Pvt. Ltd., Koramangala, Bangalore, Karnataka 560034, India</p>
                 </div>
               </div>

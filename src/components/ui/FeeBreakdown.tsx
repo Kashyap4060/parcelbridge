@@ -133,8 +133,7 @@ export function FeeBreakdown({
                 What's included?
               </h4>
               <ul className="text-xs text-blue-800 space-y-1">
-                <li>• Secure packaging and handling</li>
-                <li>• Real-time tracking</li>
+                <li>• Status updates</li>
                 <li>• OTP-verified delivery</li>
               </ul>
             </div>

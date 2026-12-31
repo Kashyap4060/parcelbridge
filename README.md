@@ -11,6 +11,7 @@ Next.js 14, Supabase (auth and Postgres), Razorpay, QuickeKYC (Aadhaar), RapidAP
 3. Create the tables: `npx supabase link`, then `npx supabase db push` (or paste `supabase/migrations/*.sql` into the SQL editor). Use an empty project.
 4. Load stations and timetable: `node --env-file=.env.local scripts/seed.mjs`
 5. In Supabase > Authentication > URL Configuration, set the Site URL to your domain and allow `https://<domain>/auth/callback` and `https://<domain>/auth/reset-password`. Set up custom SMTP too: the built-in mail sender is only for testing.
+   For Google sign-in, turn on Google under Authentication > Providers with an OAuth client whose redirect address is `https://<project-ref>.supabase.co/auth/v1/callback`. The button appears by itself once it is on.
 6. In Razorpay, add the webhook `https://<domain>/api/payments/webhook` for `payment.authorized`, `payment.captured`, `payment.failed`, `refund.processed` and `refund.failed`.
 7. Set the same variables in Vercel and deploy. `/api/health` shows which services are configured.
 

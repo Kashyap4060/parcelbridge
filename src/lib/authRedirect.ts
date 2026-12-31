@@ -21,7 +21,21 @@ export const loginUrl = (from: string) => {
   return path && path !== '/' ? `/auth/login?redirect=${encodeURIComponent(path)}` : '/auth/login';
 };
 
-export const destinationAfterLogin = (search: string, hasRole: boolean) => {
+export const destinationAfterLogin = (search: string, setUp: boolean) => {
   const wanted = safePath(new URLSearchParams(search).get('redirect'));
-  return hasRole ? wanted ?? '/dashboard' : '/auth/select-role';
+  return setUp ? wanted ?? '/dashboard' : '/auth/select-role';
+};
+
+const KEY = 'after-login';
+/** Google sign-in leaves the site, so the wanted page is kept in this tab meanwhile. */
+export const rememberDestination = (search: string) => {
+  const wanted = safePath(new URLSearchParams(search).get('redirect'));
+  try { if (wanted) sessionStorage.setItem(KEY, wanted); else sessionStorage.removeItem(KEY); } catch { /* storage blocked */ }
+};
+export const recallDestination = (): string | null => {
+  try {
+    const wanted = safePath(sessionStorage.getItem(KEY));
+    sessionStorage.removeItem(KEY);
+    return wanted;
+  } catch { return null; }
 };
