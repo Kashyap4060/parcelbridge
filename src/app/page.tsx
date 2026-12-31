@@ -33,7 +33,7 @@ export default function Home() {
             <span className="text-blue-600 block">Train Passengers</span>
           </h1>
           <p className="text-xl text-gray-500 mb-8 max-w-3xl mx-auto">
-            Secure, fast, and affordable parcel delivery across India using our network of verified train passengers. Track your parcels in real-time with OTP verification.
+            Secure, fast, and affordable parcel delivery across India carried by train passengers with verified Aadhaar and completed with a delivery code.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/auth/signup?role=sender">
@@ -68,7 +68,7 @@ export default function Home() {
                 <ShieldCheckIcon className="h-8 w-8 text-blue-600" />
               </div>
               <h3 className="text-xl font-semibold text-gray-900 mb-2">Secure Delivery</h3>
-              <p className="text-gray-500">OTP verification and real-time tracking ensure safe delivery</p>
+              <p className="text-gray-500">Your receiver confirms delivery with a one-time code</p>
             </div>
 
             <div className="text-center">
@@ -91,8 +91,8 @@ export default function Home() {
               <div className="bg-amber-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
                 <MapPinIcon className="h-8 w-8 text-amber-500" />
               </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">Real-time Tracking</h3>
-              <p className="text-gray-500">Track your parcel journey from pickup to delivery</p>
+              <h3 className="text-xl font-semibold text-gray-900 mb-2">Delivery Updates</h3>
+              <p className="text-gray-500">See when your parcel is accepted, picked up and delivered</p>
             </div>
           </div>
         </div>
@@ -105,7 +105,7 @@ export default function Home() {
             Ready to Get Started?
           </h2>
           <p className="text-xl text-blue-100 mb-8">
-            Join thousands of users already using Parcel Bridge
+            Create an account and see your price before you pay
           </p>
           <Link href="/auth/signup">
             <Button size="lg" className="bg-white text-blue-600 hover:bg-gray-100 px-8 py-3">
@@ -127,8 +127,7 @@ export default function Home() {
                 <span className="text-xl font-bold text-white">Parcel Bridge</span>
               </div>
               <p className="text-gray-400 mb-6 max-w-md">
-                India's first parcel delivery platform connecting senders with train passengers. 
-                Secure, affordable, and eco-friendly logistics solution for everyone.
+                Parcel delivery across India, carried by train passengers.
               </p>
               {/* Social Media Links */}
               <div className="flex space-x-4">
@@ -183,7 +182,6 @@ export default function Home() {
                 <li><Link href="/how-it-works" className="text-gray-400 hover:text-blue-500 transition-colors">How It Works</Link></li>
                 <li><Link href="/pricing" className="text-gray-400 hover:text-blue-500 transition-colors">Pricing</Link></li>
                 <li><Link href="/safety" className="text-gray-400 hover:text-blue-500 transition-colors">Safety</Link></li>
-                <li><Link href="/blog" className="text-gray-400 hover:text-blue-500 transition-colors">Blog</Link></li>
                 <li><Link href="/careers" className="text-gray-400 hover:text-blue-500 transition-colors">Careers</Link></li>
               </ul>
             </div>
@@ -220,13 +218,7 @@ export default function Home() {
             <div className="flex flex-col md:flex-row justify-between items-center text-sm text-gray-400">
               <div className="flex flex-col md:flex-row gap-4 mb-2 md:mb-0">
                 <span>📧 support@parcelbridge.in</span>
-                <span>📞 +91-1800-123-4567</span>
                 <span>🏢 Bangalore, Karnataka, India</span>
-              </div>
-              <div className="text-xs">
-                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                  ✅ All Systems Operational
-                </span>
               </div>
             </div>
           </div>
